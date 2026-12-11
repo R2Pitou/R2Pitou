@@ -1,59 +1,46 @@
-# Medium → Working-Draft publisher (local only)
+# Local article editor
 
-Turns Medium articles into Jekyll articles that follow `HOW-TO-POST.md`.
-It runs on your machine at `http://127.0.0.1:8765/` and is never deployed
-(`tools/` is excluded in `_config.yml`).
+Serves the site's own editor page (`editor/index.html`) on `http://127.0.0.1:8765/`
+and adds what a web page can't do on its own: save into this repo, run
+`scripts/normalize_articles.py --check`, and commit and push over your SSH setup.
+No GitHub token. `tools/` is excluded from the Jekyll build.
 
-## Start
+## Start (PowerShell on Workhorse)
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools\publisher\start-publisher.ps1
 ```
 
-The script creates `tools/publisher/.venv` if missing, installs
-`requirements.txt` with `python -m pip`, starts the server with verbose logs
-and opens the browser. `-Port 9000` picks another port.
+Creates `tools\publisher\.venv` if missing, installs `requirements.txt` with
+`python -m pip`, starts the server with verbose logs and opens the browser.
 
-## Editor
+## Article tab
 
-1. Copy the article on the Medium page (title through the last paragraph is fine)
-   and paste it into the Article box. Member-only banners, byline, follow/clap/share
-   UI, read time, author bio, responses and "More from…" sections are removed.
-   Title, subtitle (as summary), Medium tags and the Medium date are offered
-   for the form.
-2. Fill the form. Category is limited to the list in `HOW-TO-POST.md`. Slug,
-   permalink and canonical_url follow the title and category until you edit them.
-3. Pick the hero image (first image by default). The hero is removed from the
-   body by default because the article layout shows `image:` at the top.
-4. The dark panel shows the exact `index.md` that will be written.
+Paste from Medium (clutter is removed) or write. Fill the front matter form;
+Lint shows what must be fixed. Images: Browse to attach your own; images in a
+Medium paste are fetched by the local server on save.
 
-**Save** downloads every image at the highest resolution Medium offers into
-`assets/images/<slug>-hero.<ext>`, `<slug>-01.<ext>`, …, writes
-`articles/<category>/<slug>/index.md`, after:
+- **Save to repo** writes `articles/<category>/<slug>/index.md` and the images
+  into `assets/images/` (named `<slug>-hero.<ext>`, `<slug>-01.<ext>`, …).
+- **Save and publish** also, in this order:
+  1. `git pull git@github.com:<owner>/<repo>.git main` (read from `git remote -v`). Stops with the error if it fails.
+  2. Checks and writes the files.
+  3. `git add` and `git commit -m "Add article: <title>"` for exactly those files.
+  4. `git push git@github.com:<owner>/<repo>.git HEAD:main`.
 
-- front matter validation (fields, formats, YAML round-trip, no body H1),
-- `scripts/normalize_articles.py --check`, run against a mirror of the repo that
-  already contains the new files. On failure nothing is written and the output
-  is shown,
-- a confirmation if the article folder, the same slug in another category, or
-  an image file already exists.
+Nothing is written unless `normalize_articles.py --check` passes on the repo with
+the new files in place. Existing files are only replaced after you confirm.
+The repo must be on `main` to publish. Remotes and git config are never changed.
 
-**Save and publish** also runs the check on the real repo, then
-`git add` + `git commit -m "Add article: <title>" -- <files>` + `git push <ssh-remote> main`.
-It only commits the new article and its images, requires the repo to be on
-`main`, uses the existing SSH remote (prefers `origin`) and never changes git
-config or remotes.
+## Hero image tab
 
-## Bulk import
+Browse an image, pick the article (any article in the repo, or the one in the
+editor), crop to 16:9 / 1:1 / 4:3 / 3:2 / original, choose WebP, JPG or PNG.
+Saved as `assets/images/<slug>-hero.<ext>`, and that article's `image:` (and
+`image_alt:`) front matter is updated. Save, or Save and publish as above.
 
-Medium → Settings → Security and apps → **Download your information**. Choose
-the zip on the Bulk import tab, tick posts, and each opens in the editor with
-title, date and first paragraph (as summary) prefilled. Save each one; the next
-loads automatically.
+## The public page
 
-## Tests
-
-```bash
-cd tools/publisher
-.venv/bin/python -m unittest discover -s tests    # Windows: .venv\Scripts\python
-```
+`https://working-draft.org/editor/` is the same page without the local server:
+Copy, Download, or Create on GitHub. Publishing from there needs a GitHub token,
+which the 1Password browser extension can fill in. Browsers can't use SSH.

@@ -155,7 +155,10 @@ input[type=range]{padding:0;min-height:32px}
         <button type="button" class="small" id="copy">Copy</button>
         <button type="button" class="small" id="dl">Download</button>
         <button type="button" class="go small" id="gh">Create on GitHub</button>
+        <button type="button" class="small" id="lsave" hidden>Save to repo</button>
+        <button type="button" class="go small" id="lpub" hidden>Save and publish</button>
       </div>
+      <div class="log" id="saveLog"></div>
       <pre class="out" id="out"></pre>
     </div>
   </section>
@@ -200,6 +203,7 @@ input[type=range]{padding:0;min-height:32px}
         <div class="result" id="heroResult">Pick an image first.</div>
         <div class="row" style="margin-top:10px">
           <button type="button" class="go" id="heroUpload" disabled>Upload and update front matter</button>
+          <button type="button" class="go" id="heroPublish" disabled hidden>Save and publish</button>
           <button type="button" id="heroDownload" disabled>Download</button>
         </div>
         <div class="log" id="heroLog"></div>
@@ -207,7 +211,8 @@ input[type=range]{padding:0;min-height:32px}
       <details class="step" id="tokBox">
         <summary>GitHub token (needed for Upload)</summary>
         <p class="hint" style="font-size:13px">Only someone with write access to the repo can upload. Create a <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">fine-grained token</a> for <b>R2Pitou/R2Pitou</b> only, with <b>Contents: Read and write</b>. It stays in this browser and is sent only to api.github.com.</p>
-        <label>Token <input type="password" id="tok" autocomplete="off" placeholder="github_pat_…"></label>
+        <input type="text" name="username" autocomplete="username" value="github" hidden aria-hidden="true">
+        <label>Token <input type="password" id="tok" name="password" autocomplete="current-password" placeholder="github_pat_…"></label>
         <label style="flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-weight:400"><input type="checkbox" id="tokRemember" style="width:18px;min-height:18px"> Remember in this browser</label>
       </details>
     </div>
@@ -220,6 +225,7 @@ input[type=range]{padding:0;min-height:32px}
 {
 const SITE = "https://working-draft.org";
 const REPO = "R2Pitou/R2Pitou", BRANCH = "main";
+const LOCAL = window.WD_LOCAL || null;   // set when served by tools/publisher on 127.0.0.1
 const CATS = ["architecture","systems","security","governance","writing","identity","notes","portfolio","technology"];
 const $ = s => document.querySelector(s);
 const ed = $("#ed"), f = $("#f"), F = n => f.elements[n];
@@ -243,7 +249,7 @@ const CLUTTER = new RegExp("^(" + [
   "member-only story","follow(ing)?","\\d+\\s+min read","listen","share","more","[·•\\-–—]{1,3}","\\d+(\\.\\d+)?[km]?",
   "press enter or click to view image in full size","some rights reserved","all rights reserved","top highlight","sign up","sign in",
   "open in app","write","published in .{1,80}","\\d+\\s+responses?","responses?\\s*\\(\\d+\\)","see all responses","write a response",
-  "what are your thoughts\\??","help\\s+status\\s+about.*","(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.? \\d{1,2}(, \\d{4})?"
+  "what are your thoughts\\??","help\\s+status\\s+about.*","[\\d.,]+[km]?\\s+(followers?|following)","medium member since .*","(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.? \\d{1,2}(, \\d{4})?"
 ].join("|") + ")$","i");
 const TAIL = /^(written by\b.*|responses?\s*\(\d+\)|\d+ responses?|more from .{1,120}|recommended from medium|sign up to discover human stories.*|get the medium app|see more recommendations|no responses yet|about the author)$/i;
 const TESTID = /clap|share|follow|bookmark|response|audio|listen|authorName|authorPhoto|storyPublishDate|storyReadTime|publicationName|headerSocial|footer/i;
@@ -277,7 +283,11 @@ function embedUrl(src){
   }catch{ return ""; }
 }
 function cleanLink(h){
-  try{ const u = new URL(h); if (u.hostname.endsWith("medium.com")) u.searchParams.delete("source"); return u.href; }catch{ return h; }
+  // Medium tags every link with ?source=… (post_page---, user_about---, …), outside links too.
+  let u; try { u = new URL(h); } catch { return h; }  // relative or odd links stay as written
+  const src = u.searchParams.get("source");
+  if (src !== null && (u.hostname.endsWith("medium.com") || /-{3,}|^(user_about|post_page|follow_footer|author_recirc)/.test(src))) u.searchParams.delete("source");
+  return u.href;
 }
 function removeUp(el){
   let p = el.parentElement; el.remove();
@@ -316,13 +326,14 @@ function clean(html){
     a.href = url; a.textContent = (el.title && !/embedded content/i.test(el.title)) ? el.title : url.includes("youtube.com") ? "Watch on YouTube" : url.includes("gist.github") ? "View gist on GitHub" : url;
     p.append(a);
     const fig = el.closest("figure");
-    (fig && fig.querySelectorAll("img,iframe,script").length === 1 ? fig : el).replaceWith(p);
+    if (fig && fig.querySelectorAll("img,iframe,script").length === 1) { const cap = fig.querySelector("figcaption"); fig.replaceWith(...(cap ? [p, cap] : [p])); }
+    else el.replaceWith(p);
   });
   // tag links, licence, byline
   b.querySelectorAll("a[href]").forEach(a => {
     const h = a.getAttribute("href");
     if (/medium\.com\/tag\/|header_tags|footer_tags/.test(h)) { if (txt(a)) meta.tags.push(txt(a)); removeUp(a); }
-    else if (h.includes("creativecommons.org") || /source=post_page---(byline|author|top_nav)/.test(h) || /medium\.com\/(@[^/?]+|m\/signin|plans|membership)\/?(\?|$)/.test(h)) removeUp(a);
+    else if (h.includes("creativecommons.org") || /source=post_page---(byline|author|top_nav)/.test(h) || /medium\.com\/(@[^/?]+|m\/signin|plans|membership)\/?(\?|$)/.test(h) || /medium\.com\/(@[^/?]+\/)?(followers|following)\/?(\?|$)/.test(h) || /source=user_profile_page/.test(h)) removeUp(a);
   });
   b.querySelectorAll("style,noscript,button,svg,form,input,nav,footer,aside,header,link,meta,video,audio,canvas,template").forEach(e => e.remove());
   b.querySelectorAll("[data-testid]").forEach(e => { if (TESTID.test(e.dataset.testid)) e.remove(); });
@@ -406,15 +417,13 @@ function render(){
   const inText = [...new Set(phs.map(p => p.dataset.src))];
   const extra = files.map(x => x.url).filter(u => !inText.includes(u));
   const srcs = [...inText, ...extra];
-  const off = draftHero ? 1 : 0;
-  items = srcs.map((src, i) => {
-    const file = (files.find(x => x.url === src) || {}).file;
-    const n = i + off;
-    return {src, file, inText: inText.includes(src), name: `${slug || "slug"}-${n ? pad(n) : "hero"}${extOf(src, file)}`};
-  });
-  if (draftHero) { items.unshift({src: draftHero.url, file: draftHero.blob, inText: false, uploaded: draftHero.uploaded, name: `${slug || "slug"}-hero${EXT[draftHero.blob.type] || ".jpg"}`}); srcs.unshift(draftHero.url); }
+  items = srcs.map(src => ({src, file: (files.find(x => x.url === src) || {}).file, inText: inText.includes(src)}));
+  if (draftHero) { items.unshift({src: draftHero.url, file: draftHero.blob, inText: false, uploaded: draftHero.uploaded}); srcs.unshift(draftHero.url); }
   if (heroKey !== null && heroKey !== "" && !srcs.includes(heroKey)) heroKey = null;
   const hero = heroKey === "" ? -1 : heroKey === null ? (srcs.length ? 0 : -1) : srcs.indexOf(heroKey);
+  // The hero is <slug>-hero.<ext>; every other image is numbered in page order.
+  let n = 0;
+  items.forEach((it, i) => { it.name = `${slug || "slug"}-${i === hero ? "hero" : pad(++n)}${it.file ? (EXT[it.file.type] || ".png") : extOf(it.src)}`; });
 
   let dropped = false;
   phs.forEach(p => {
@@ -446,7 +455,13 @@ function render(){
   save();
 }
 
+let attSig = "";
 function renderAttachments(hero){
+  // Rebuild only when something changed: a field losing focus fires "change" → render(),
+  // and rebuilding between mousedown and mouseup would swallow the click on these buttons.
+  const sig = JSON.stringify([hero, items.map(it => [it.src, it.name, it.inText, it.uploaded, !!it.file, draftHero && it.src === draftHero.url])]);
+  if (sig === attSig) return;
+  attSig = sig;
   const ul = $("#att"); ul.innerHTML = "";
   if (!items.length) { ul.innerHTML = `<li style="display:block;color:var(--mute);font-size:13px">No images yet.</li>`; return; }
   items.forEach((it, i) => {
@@ -500,10 +515,12 @@ function checkExists(path){
   exists = {key: path, state: "checking"};
   clearTimeout(existTimer);
   existTimer = setTimeout(async () => {
-    try { const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${path}?ref=${BRANCH}`);
-      if (exists.key !== path) return;
-      exists.state = r.status === 200 ? "yes" : r.status === 404 ? "no" : "unknown";
-    } catch { exists.state = "unknown"; }
+    try {
+      if (LOCAL) { const r = await fetch(`/api/exists?path=${encodeURIComponent(path)}`); const d = await r.json();
+        if (exists.key !== path) return; exists.state = d.exists ? "yes" : "no"; }
+      else { const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${path}?ref=${BRANCH}`);
+        if (exists.key !== path) return; exists.state = r.status === 200 ? "yes" : r.status === 404 ? "no" : "unknown"; }
+    } catch (e) { console.warn("Existing-article check failed:", e); exists.state = "unknown"; }
     render();
   }, 700);
 }
@@ -525,7 +542,7 @@ function lint({title, cat, slug, tags, hero, body}){
   items.forEach(it => { if (!/^[a-z0-9-]+\.[a-z0-9]+$/.test(it.name)) E.push(`Image name ${it.name} must be lowercase letters, numbers and hyphens.`); });
   if (slug && /^[a-z0-9-]+$/.test(slug)) {
     checkExists(`articles/${cat}/${slug}/index.md`);
-    if (exists.state === "yes") E.push(`articles/${cat}/${slug}/index.md already exists on GitHub. Change the slug or edit that article instead.`);
+    if (exists.state === "yes") E.push(`articles/${cat}/${slug}/index.md already exists${LOCAL ? " in the repo" : " on GitHub"}. Change the slug or edit that article instead.`);
   }
 
   let last = 1;
@@ -534,17 +551,18 @@ function lint({title, cat, slug, tags, hero, body}){
   if (/!\[\]\(/.test(body)) W.push("An image in the text has no description (alt text).");
   if (/\]\(\s*\)/.test(body)) W.push("A link has no address.");
   if (/member-only story|min read|press enter or click|recommended from medium|written by/i.test(body)) W.push("Medium leftovers in the text (read time, banners or footer). Delete them.");
-  if (/medium\.com\/[^)\s]*source=/.test(body)) W.push("A Medium tracking link (?source=…) is still in the text.");
+  if (/[?&]source=[^)\s]*-{3,}/.test(body)) W.push("A Medium tracking link (?source=…) is still in the text.");
   if (title.length > 90) W.push(`Title is long (${title.length} characters).`);
   const sl = F("summary").value.trim().length; if (sl > 220) W.push(`Summary is long (${sl} characters). One or two sentences reads best.`);
   if (!cat || !CATS.includes(cat)) E.push("Pick a category.");
   if (F("featured").checked) W.push("Featured: the homepage shows 3 featured articles at most. Unfeature an older one if needed.");
   if (exists.state === "checking") W.push("Checking GitHub for an existing article…");
-  if (items.some(it => !it.file) ) W.push("Images from Medium must be saved into assets/images with the names shown (Download, or Upload on GitHub).");
+  if (!LOCAL && items.some(it => !it.file)) W.push("Images from Medium must be saved into assets/images with the names shown (Download, or Upload on GitHub).");
 
   $("#lint").innerHTML = [...E.map(x => `<li class="e"><b>Error</b>${esc(x)}</li>`), ...W.map(x => `<li class="w"><b>Warning</b>${esc(x)}</li>`)].join("")
     || `<li class="ok"><b>OK</b>Follows HOW-TO-POST.md.</li>`;
   $("#gh").disabled = E.length > 0;
+  $("#lsave").disabled = $("#lpub").disabled = E.length > 0;
   $("#dl").disabled = E.length > 0;
 }
 
@@ -621,11 +639,12 @@ async function loadArticles(){
   if (articles) return;
   articles = [];
   try {
-    const tree = await gh(`git/trees/${BRANCH}?recursive=1`);
-    for (const t of tree.tree) { const m = t.path.match(/^articles\/(?:(.+)\/)?([^/]+)\/index\.(md|html)$/); if (m) articles.push({path: t.path, slug: m[2], cat: m[1] || ""}); }
+    if (LOCAL) articles = await (await fetch("/api/articles")).json();
+    else { const tree = await gh(`git/trees/${BRANCH}?recursive=1`);
+      for (const t of tree.tree) { const m = t.path.match(/^articles\/(?:(.+)\/)?([^/]+)\/index\.(md|html)$/); if (m) articles.push({path: t.path, slug: m[2], cat: m[1] || ""}); } }
     articles.sort((a, b) => (a.cat + a.slug).localeCompare(b.cat + b.slug));
     $("#heroArticle").insertAdjacentHTML("beforeend", articles.map((a, i) => `<option value="${i}">${esc(a.cat ? a.cat + " / " : "")}${esc(a.slug)}</option>`).join(""));
-  } catch (e) { heroLog(`Could not list articles from GitHub: ${e.message}`, "e"); }
+  } catch (e) { heroLog(`Could not list articles${LOCAL ? "" : " from GitHub"}: ${e.message}`, "e"); }
 }
 
 /* ---------- crop ---------- */
@@ -701,14 +720,17 @@ function heroInfo(){
     `assets/images/${name}\n${outBlob.dims} · ${(outBlob.size / 1024).toFixed(0)} KB\nimage: /assets/images/${name}  →  ${t.label}`;
   const ready = !!(outBlob && t.slug && /^[a-z0-9-]+$/.test(t.slug));
   $("#heroDownload").disabled = !ready;
+  if (LOCAL) { $("#heroUpload").disabled = $("#heroPublish").disabled = !ready; return; }
   $("#heroUpload").disabled = !ready || !$("#tok").value.trim();
   $("#heroUpload").title = $("#tok").value.trim() ? "" : "Add a GitHub token below first";
 }
 $("#heroArticle").onchange = async () => {
   heroInfo(); const t = target();
   if (t.draft) { $("#heroAlt").value = F("image_alt").value; return; }
+  if (LOCAL) { $("#heroAlt").value = (t.image_alt || "").replace(/\\"/g, '"'); return; }
   try { const f = await gh(`contents/${t.path}?ref=${BRANCH}`); const fm = textFromB64(f.content).split(/\n---[ \t]*\r?\n/)[0];
-    const m = fm.match(/^image_alt:\s*"?(.*?)"?\s*$/m); $("#heroAlt").value = m ? m[1].replace(/\\"/g, '"') : ""; } catch {}
+    const m = fm.match(/^image_alt:\s*"?(.*?)"?\s*$/m); $("#heroAlt").value = m ? m[1].replace(/\\"/g, '"') : ""; }
+  catch (e) { heroLog(`Could not read the current image_alt: ${e.message}`, "e"); }
 };
 $("#heroDownload").onclick = () => saveBlob(outBlob, heroName());
 
@@ -749,6 +771,72 @@ $("#heroUpload").onclick = async () => {
 };
 const confirmOverwrite = {armed: false};
 F("slug").addEventListener("input", heroInfo); F("title").addEventListener("input", heroInfo);
+
+/* ---------- local mode: save into the repo, publish over SSH (tools/publisher) ---------- */
+function logTo(el, msg, cls){ const d = document.createElement("div"); if (cls) d.className = cls; d.textContent = msg; el.append(d); }
+async function localPost(url, fd, logEl){
+  let r = await fetch(url, {method: "POST", body: fd}), d = await r.json();
+  if (d.needs_confirm) {
+    if (!confirm(`These already exist:\n\n${d.conflicts.join("\n")}\n\nReplace them?`)) { logTo(logEl, "Nothing was written."); return null; }
+    fd.set("overwrite", "1"); r = await fetch(url, {method: "POST", body: fd}); d = await r.json();
+  }
+  if (!d.ok) { logTo(logEl, d.error, "e"); if (d.details) logTo(logEl, d.details, "e"); return null; }
+  logTo(logEl, `Saved:\n${d.written.map(w => "  " + w).join("\n")}`, "k");
+  logTo(logEl, d.check);
+  if (d.published) logTo(logEl, d.git, "k");
+  return d;
+}
+async function localizeImages(logEl){
+  // Medium won't let a browser download its images, so the local server fetches them.
+  const remote = [...new Set([...ed.querySelectorAll(".ph")].map(p => p.dataset.src).filter(s => !s.startsWith("blob:")))];
+  for (const src of remote) {
+    logTo(logEl, `Fetching ${src}`);
+    const r = await fetch(`/api/image?url=${encodeURIComponent(src)}`);
+    if (!r.ok) { const d = await r.json(); throw new Error(`${d.error} ${d.details || ""}`); }
+    const blob = await r.blob(), url = URL.createObjectURL(blob);
+    files.push({file: new File([blob], "fetched", {type: blob.type}), url});
+    ed.querySelectorAll(".ph").forEach(p => { if (p.dataset.src === src) { p.dataset.src = url; p.innerHTML = ""; } });
+    if (heroKey === src) heroKey = url;
+  }
+  render();
+}
+async function saveArticle(publishToo){
+  const logEl = $("#saveLog"); logEl.textContent = "";
+  $("#lsave").disabled = $("#lpub").disabled = true;
+  try {
+    await localizeImages(logEl);
+    if (document.querySelector("#lint .e")) { logTo(logEl, "Fix the errors under Lint first.", "e"); return; }
+    const doc = $("#out").textContent, heroFile = (doc.match(/^image: \/assets\/images\/(\S+)$/m) || [])[1];
+    const fd = new FormData();
+    fd.set("path", $("#path").textContent); fd.set("markdown", doc); fd.set("title", F("title").value.trim()); fd.set("publish", publishToo ? "1" : "0");
+    for (const it of items) if (it.inText || it.name === heroFile) fd.append("images", it.file, it.name);
+    logTo(logEl, publishToo ? "Saving, checking, committing and pushing…" : "Saving and checking…");
+    if (await localPost("/api/save", fd, logEl)) toast(publishToo ? "Saved and published" : "Saved to the repo");
+  } catch (e) { logTo(logEl, `Failed: ${e.message}`, "e"); }
+  finally { render(); }
+}
+async function saveHeroLocal(publishToo){
+  const t = target(), name = heroName(), logEl = $("#heroLog"); logEl.textContent = "";
+  if (t.draft) {
+    draftHero = {url: outUrl, blob: outBlob, uploaded: false}; outUrl = null; heroKey = null;
+    const alt = $("#heroAlt").value.replace(/\s+/g, " ").trim(); if (alt) F("image_alt").value = alt;
+    render(); logTo(logEl, "The article in the editor now uses this as its hero. It is saved together with the article (Article tab).", "k"); return;
+  }
+  const fd = new FormData();
+  fd.set("path", t.path); fd.set("image_alt", $("#heroAlt").value); fd.set("publish", publishToo ? "1" : "0"); fd.append("image", outBlob, name);
+  $("#heroUpload").disabled = $("#heroPublish").disabled = true;
+  try { logTo(logEl, `Saving assets/images/${name} and updating ${t.path}…`); await localPost("/api/hero", fd, logEl); }
+  catch (e) { logTo(logEl, `Failed: ${e.message}`, "e"); }
+  finally { heroInfo(); }
+}
+if (LOCAL) {
+  $("#gh").hidden = true; $("#lsave").hidden = $("#lpub").hidden = false;
+  $("#lsave").onclick = () => saveArticle(false); $("#lpub").onclick = () => saveArticle(true);
+  $("#tokBox").hidden = true;
+  $("#heroUpload").textContent = "Save to repo"; $("#heroPublish").hidden = false;
+  $("#heroUpload").onclick = () => saveHeroLocal(false); $("#heroPublish").onclick = () => saveHeroLocal(true);
+  $(".bar .hint").textContent = `Local: saves into ${LOCAL.repo}, publishes over SSH`;
+}
 
 /* ---------- wiring ---------- */
 let initialDate = nowDate();

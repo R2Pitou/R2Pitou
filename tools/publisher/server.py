@@ -1,4 +1,8 @@
-"""Local Medium → Jekyll publisher. Binds to 127.0.0.1 only; never deploy this.
+"""Local article editor for working-draft.org. Binds to 127.0.0.1 only.
+
+Serves the site's own editor page (editor/index.html) and adds what a web page
+cannot do by itself: save files into the repo, run the normalize check, and
+commit and push over the owner's SSH setup. No GitHub token is used.
 
     python server.py [--port 8765] [--repo PATH] [--no-browser]
 """
@@ -6,209 +10,175 @@
 from __future__ import annotations
 
 import argparse
-import io
 import logging
 import os
 import re
-import secrets
 import sys
 import threading
 import webbrowser
-import zipfile
 from pathlib import Path
+from urllib.parse import urlparse
 
-from flask import Flask, abort, jsonify, request, send_from_directory
+import requests
+from flask import Flask, Response, abort, jsonify, request
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-
-import convert  # noqa: E402
-import medium  # noqa: E402
 import publish  # noqa: E402
 
 log = logging.getLogger("publisher")
-app = Flask(__name__, static_folder=str(HERE / "static"), static_url_path="/static")
-app.config["MAX_CONTENT_LENGTH"] = 512 * 1024 * 1024  # Medium exports can be big
+app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = 200 * 1024 * 1024
 REPO = Path(os.environ.get("PUBLISHER_REPO_ROOT") or HERE.parents[1]).resolve()
-PORT = 8765
-EXPORTS: dict[str, dict] = {}  # token → {"zip": bytes, "posts": [...]}
+UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+IMAGE_TYPES = {"image/png", "image/jpeg", "image/gif", "image/webp", "image/svg+xml"}
 
 
 @app.before_request
 def local_only():
-    # Refuse anything that is not a same-origin request to 127.0.0.1/localhost
-    # (guards against DNS rebinding and cross-site POSTs from other tabs).
+    # Same-origin requests to 127.0.0.1/localhost only (blocks DNS rebinding and
+    # cross-site POSTs from other tabs).
     host = (request.host or "").split(":")[0]
     if request.remote_addr not in ("127.0.0.1", "::1") or host not in ("127.0.0.1", "localhost"):
         abort(403)
     origin = request.headers.get("Origin")
-    if request.method == "POST" and origin and re.sub(r"^https?://", "", origin).split(":")[0] not in ("127.0.0.1", "localhost"):
+    if request.method == "POST" and origin and urlparse(origin).hostname not in ("127.0.0.1", "localhost"):
         abort(403)
 
 
 @app.errorhandler(publish.PublishError)
 def publish_error(e: publish.PublishError):
-    log.error("%s\n%s", e, e.details)
+    log.error("%s%s", e, f"\n{e.details}" if e.details else "")
     return jsonify(ok=False, error=str(e), details=e.details), e.status
 
 
 @app.get("/")
 def index():
-    return send_from_directory(app.static_folder, "index.html")
+    page = (REPO / "editor" / "index.html").read_text(encoding="utf-8")
+    page = re.sub(r"\A---\n[\s\S]*?\n---\n", "", page)          # Jekyll front matter
+    page = page.replace("{% raw %}", "").replace("{% endraw %}", "")
+    marker = '<script src="https://cdn.jsdelivr.net/npm/turndown'
+    if marker not in page:
+        raise publish.PublishError("editor/index.html changed shape: cannot find the turndown script tag.", status=500)
+    page = page.replace(marker, f"<script>window.WD_LOCAL = {publish.dumps({'repo': str(REPO)})};</script>\n{marker}", 1)
+    return Response(page, mimetype="text/html")
 
 
-@app.get("/api/config")
-def config():
-    return jsonify(
-        categories=convert.categories_from_howto(REPO),
-        now=convert.now_date(),
-        repo=str(REPO),
-        site_url=convert.SITE_URL,
-    )
+@app.get("/api/articles")
+def list_articles():
+    return jsonify(publish.articles(REPO))
 
 
-@app.post("/api/slug")
-def slug():
-    data = request.get_json(force=True)
-    s = convert.slugify(data.get("title", ""))
-    cat = data.get("category", "")
-    return jsonify(slug=s, permalink=convert.permalink_for(cat, s), canonical_url=convert.canonical_for(cat, s))
+@app.get("/api/exists")
+def exists():
+    rel = request.args.get("path", "")
+    if not re.match(r"^(articles|assets/images)/[a-z0-9/._-]+$", rel) or ".." in rel:
+        abort(400)
+    return jsonify(exists=(REPO / rel).exists())
 
 
-@app.post("/api/clean")
-def clean():
-    data = request.get_json(force=True)
-    raw = data.get("html") or ""
-    if not raw.strip() and data.get("text"):
-        raw = "".join(f"<p>{_esc(p)}</p>" for p in re.split(r"\n\s*\n|\n", data["text"]) if p.strip())
-    result = medium.clean_html(raw)
-    meta = result["meta"]
-    meta["first_paragraph"] = medium.first_paragraph(result["html"])
-    log.info("Cleaned paste: %d chars in → %d chars out, title=%r, tags=%s", len(raw), len(result["html"]), meta["title"], meta["tags"])
-    return jsonify(result)
-
-
-@app.post("/api/preview")
-def preview():
-    return jsonify(publish.preview(REPO, request.get_json(force=True)))
+@app.get("/api/image")
+def image():
+    """Fetch a remote image for the page (Medium does not allow browsers to)."""
+    url = request.args.get("url", "")
+    if not re.match(r"^https?://", url):
+        abort(400)
+    # The srcset's largest rendition first, then the same image without Medium's
+    # format:webp conversion (keeps the original format).
+    candidates = list(dict.fromkeys([url, url.replace("/format:webp", "")]))
+    tried = []
+    for candidate in candidates:
+        log.info("Fetching image %s", candidate)
+        r = requests.get(candidate, headers={"User-Agent": UA}, timeout=45)
+        ctype = (r.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+        log.info("  → HTTP %s, %s, %d bytes", r.status_code, ctype, len(r.content))
+        if r.status_code == 200 and ctype in IMAGE_TYPES:
+            return Response(r.content, mimetype=ctype)
+        tried.append(f"{candidate} → HTTP {r.status_code}, {ctype or 'no type'}")
+    raise publish.PublishError("Could not fetch the image.", "\n".join(tried), 502)
 
 
 @app.post("/api/save")
 def save():
-    p = request.get_json(force=True)
-    do_publish = bool(p.get("publish"))
-    log.info("Save requested (publish=%s): %s", do_publish, p.get("title"))
-    b = publish.build(REPO, p)
-    if b.errors:
-        return jsonify(ok=False, error="Front matter check failed.", details="\n".join(f"• {e}" for e in b.errors)), 422
+    """Article tab: index.md plus its images."""
+    path = request.form.get("path", "")
+    text = request.form.get("markdown", "")
+    title = request.form.get("title", "").strip()
+    do_publish = request.form.get("publish") == "1"
+    overwrite = request.form.get("overwrite") == "1"
 
-    clash = publish.conflicts(REPO, b)
-    if clash and not p.get("overwrite"):
+    errors = publish.validate_article(path, text)
+    files: dict[str, bytes] = {path: text.encode("utf-8")}
+    for f in request.files.getlist("images"):
+        if not publish.IMAGE_NAME_RE.match(f.filename or ""):
+            errors.append(f"Image name {f.filename!r} must be lowercase letters, numbers and hyphens.")
+            continue
+        files[f"assets/images/{f.filename}"] = f.read()
+    if errors:
+        return jsonify(ok=False, error="The article did not pass the checks. Nothing was written.", details="\n".join(f"• {e}" for e in errors)), 422
+    return _store(files, do_publish, overwrite, f"Add article: {title}")
+
+
+@app.post("/api/hero")
+def hero():
+    """Hero image tab: one processed image for an existing article."""
+    path = request.form.get("path", "")
+    alt = re.sub(r"\s+", " ", request.form.get("image_alt", "")).strip()
+    do_publish = request.form.get("publish") == "1"
+    overwrite = request.form.get("overwrite") == "1"
+    f = request.files.get("image")
+    target = (REPO / path).resolve()
+    if not f or not publish.IMAGE_NAME_RE.match(f.filename or ""):
+        raise publish.PublishError("Missing image, or its name is not lowercase kebab-case.")
+    if not path.startswith("articles/") or REPO not in target.parents or not target.is_file():
+        raise publish.PublishError(f"{path} is not an article in this repo.")
+    text = target.read_text(encoding="utf-8")
+    text = publish.set_front_matter(text, "image", f"/assets/images/{f.filename}")
+    if alt:
+        text = publish.set_front_matter(text, "image_alt", publish.dumps(alt))
+    files = {f"assets/images/{f.filename}": f.read(), path: text.encode("utf-8")}
+    return _store(files, do_publish, overwrite, f"Update hero image: {Path(path).parent.name}", article_exists_ok=True)
+
+
+def _store(files: dict[str, bytes], do_publish: bool, overwrite: bool, message: str, article_exists_ok: bool = False):
+    log.info("%s (%s)", message, "save and publish" if do_publish else "save")
+    if do_publish:
+        pull_log = publish.pull(REPO)  # before anything is written or checked
+    else:
+        pull_log = ""
+    clash = [rel for rel in files if (REPO / rel).exists() and not (article_exists_ok and rel.endswith("index.md"))]
+    if clash and not overwrite:
         return jsonify(ok=False, needs_confirm=True, conflicts=clash, error="These already exist."), 409
-
-    ok, out = publish.normalize_check(REPO, b)
+    ok, out = publish.normalize_check(REPO, files)
     if not ok:
         return jsonify(ok=False, error="scripts/normalize_articles.py --check failed. Nothing was written.", details=out), 422
-
-    written = publish.write(REPO, b)
-    result = {"ok": True, "written": written, "check": out or "normalize_articles.py --check passed.", "markdown": b.document}
+    written = publish.write_files(REPO, files)
+    result = {"ok": True, "written": written, "check": out or "normalize_articles.py --check passed."}
     if do_publish:
-        ok, out = publish.normalize_check(REPO)  # the real repo, after writing
-        if not ok:
-            raise publish.PublishError("Files were saved, but the repo now fails normalize_articles.py --check. Nothing was committed.", out, 422)
-        result["git"] = publish.publish(REPO, written, b.fm["title"])
+        result["git"] = pull_log + "\n\n" + publish.commit_and_push(REPO, written, message)
         result["published"] = True
     return jsonify(result)
 
 
-# --------------------------------------------------------------------------- bulk import
-
-@app.post("/api/import")
-def import_zip():
-    f = request.files.get("file")
-    if not f:
-        return jsonify(ok=False, error="No file uploaded."), 400
-    blob = f.read()
-    try:
-        zf = zipfile.ZipFile(io.BytesIO(blob))
-    except zipfile.BadZipFile:
-        return jsonify(ok=False, error="That is not a zip file."), 400
-    posts = []
-    for name in sorted(zf.namelist()):
-        if not re.search(r"(^|/)posts/[^/]+\.html$", name):
-            continue
-        info = zf.getinfo(name)
-        if info.file_size > 20 * 1024 * 1024:
-            continue
-        raw = zf.read(name).decode("utf-8", errors="replace")
-        try:
-            post = medium.parse_export_post(raw)
-        except Exception as e:  # keep listing the rest
-            log.warning("Could not parse %s: %s", name, e)
-            continue
-        base = name.rsplit("/", 1)[-1]
-        posts.append({
-            "id": len(posts),
-            "file": base,
-            "draft": base.startswith("draft_") or not post["published"],
-            "title": post["title"] or base,
-            "date": convert.iso_to_site_date(post["published"]) or _date_from_name(base),
-            "medium_url": post["medium_url"],
-            "summary": post["summary"],
-            "tags": post["tags"],
-            "html": post["html"],
-            "images": len(re.findall(r"<img\b", post["html"])),
-        })
-    if not posts:
-        return jsonify(ok=False, error="No posts/*.html files found. Is this Medium's 'Download your information' zip?"), 400
-    posts.sort(key=lambda p: p["date"], reverse=True)
-    for i, p in enumerate(posts):
-        p["id"] = i
-    token = secrets.token_hex(8)
-    EXPORTS[token] = {"posts": posts}
-    log.info("Imported export %s with %d posts", f.filename, len(posts))
-    listing = [{k: v for k, v in p.items() if k != "html"} for p in posts]
-    return jsonify(ok=True, token=token, posts=listing)
-
-
-@app.get("/api/import/<token>/<int:post_id>")
-def import_post(token: str, post_id: int):
-    exp = EXPORTS.get(token)
-    if not exp or not (0 <= post_id < len(exp["posts"])):
-        abort(404)
-    return jsonify(exp["posts"][post_id])
-
-
-def _date_from_name(name: str) -> str:
-    m = re.match(r"(\d{4}-\d{2}-\d{2})_", name)
-    return f"{m.group(1)} 09:00:00 +0700" if m else convert.now_date()
-
-
-def _esc(s: str) -> str:
-    return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-
-
 def main() -> None:
-    global REPO, PORT
+    global REPO
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--port", type=int, default=int(os.environ.get("PUBLISHER_PORT", 8765)))
+    ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--repo", default=str(REPO), help="Path to the Jekyll repo (default: two folders up)")
     ap.add_argument("--no-browser", action="store_true")
     args = ap.parse_args()
     REPO = Path(args.repo).resolve()
-    PORT = args.port
 
+    for stream in (sys.stdout, sys.stderr):  # Khmer in logs on Windows consoles
+        stream.reconfigure(encoding="utf-8")
     logging.basicConfig(level=logging.DEBUG, format="%(asctime)s %(levelname)-7s %(name)s: %(message)s", datefmt="%H:%M:%S")
     logging.getLogger("urllib3").setLevel(logging.INFO)
-    if not (REPO / "HOW-TO-POST.md").exists():
-        log.warning("HOW-TO-POST.md not found in %s; using the built-in category list.", REPO)
-    url = f"http://127.0.0.1:{PORT}/"
+    url = f"http://127.0.0.1:{args.port}/"
     log.info("Repo: %s", REPO)
-    log.info("Categories: %s", ", ".join(convert.categories_from_howto(REPO)))
-    log.info("Publisher running at %s (Ctrl+C to stop)", url)
+    log.info("Editor running at %s (Ctrl+C to stop)", url)
     if not args.no_browser:
         threading.Timer(1.0, lambda: webbrowser.open(url)).start()
-    app.run(host="127.0.0.1", port=PORT, debug=False, use_reloader=False, threaded=True)
+    app.run(host="127.0.0.1", port=args.port, debug=False, use_reloader=False, threaded=True)
 
 
 if __name__ == "__main__":
