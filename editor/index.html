@@ -74,6 +74,27 @@ pre.out{margin:0;background:var(--code);border:1px solid var(--line);border-radi
 .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:6px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
+.tabs{display:flex;gap:4px}
+.tabs button{min-height:34px;border-color:transparent;background:none;color:var(--mute)}
+.tabs button[aria-selected=true]{border-color:var(--line);color:var(--ink);background:var(--pane)}
+#heroTab{flex:1;overflow:auto;display:block;padding:20px max(4vw,16px) 40px}
+#heroTab[hidden],main[hidden]{display:none}
+.hgrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(300px,1fr);gap:24px;max-width:1240px;margin:0 auto}
+.step{border:1px solid var(--line);border-radius:8px;padding:14px;background:var(--pane);margin-bottom:14px}
+.step h3{font:600 14px Inter;margin:0 0 10px;display:flex;gap:8px;align-items:center}
+.step h3 i{font-style:normal;width:22px;height:22px;border-radius:50%;background:var(--green);color:#fff;display:inline-grid;place-items:center;font-size:12px}
+.step label{display:flex;flex-direction:column;gap:3px;font:600 12px Inter;color:var(--mute);margin-bottom:10px}
+.step summary{cursor:pointer;font:600 14px Inter}
+.crop{position:relative;background:var(--code);border:1px dashed var(--line);border-radius:8px;min-height:260px;display:grid;place-items:center;color:var(--mute);font-size:14px;text-align:center;padding:0}
+.crop.over{border-color:var(--green)}
+.crop canvas{display:block;width:100%;height:auto;border-radius:8px;cursor:grab;touch-action:none}
+.crop canvas:active{cursor:grabbing}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.row>label{flex:1 1 120px}
+input[type=range]{padding:0;min-height:32px}
+.result{font:13px "JetBrains Mono",monospace;background:var(--code);border-radius:6px;padding:10px;overflow-wrap:anywhere;white-space:pre-wrap}
+.log{font:12px/1.5 "JetBrains Mono",monospace;white-space:pre-wrap;color:var(--mute);margin:10px 0 0}
+.log .e{color:var(--bad)}.log .k{color:var(--greenInk)}
+@media(max-width:860px){.hgrid{grid-template-columns:1fr}}
 @media(max-width:860px){main{grid-template-columns:1fr;grid-auto-rows:minmax(60vh,auto)}.pane{border-inline-end:0;border-bottom:1px solid var(--line)}body,html{height:auto}}
 @media(max-width:600px){form{grid-template-columns:1fr}.ed{padding:12px 16px 32px}.att li{grid-template-columns:48px minmax(0,1fr)}.att .acts{grid-column:1/-1;justify-content:flex-start}}
 </style>
@@ -81,10 +102,14 @@ pre.out{margin:0;background:var(--code);border:1px solid var(--line);border-radi
 <body>
 <div class="bar">
   <h1>Article editor</h1>
-  <span class="hint">Write or paste on the left. Everything else is on the right.</span>
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" aria-selected="true" data-tab="articleTab">Article</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="heroTab">Hero image</button>
+  </div>
+  <span class="hint" style="margin-inline-start:auto">Write or paste on the left. Everything else is on the right.</span>
   <button type="button" id="clear">Start over</button>
 </div>
-<main>
+<main id="articleTab">
   <section class="pane">
     <div class="label">Article</div>
     <div id="ed" class="ed" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Article"></div>
@@ -135,6 +160,59 @@ pre.out{margin:0;background:var(--code);border:1px solid var(--line);border-radi
     </div>
   </section>
 </main>
+
+<section id="heroTab" hidden>
+  <div class="hgrid">
+    <div>
+      <div class="step">
+        <h3><i>1</i> Image</h3>
+        <div class="crop" id="cropBox">
+          <div id="cropEmpty"><p>Drop an image here or</p><label class="btn small" for="heroFile">Browse…</label></div>
+          <canvas id="cropCanvas" hidden aria-label="Crop preview: drag to move, scroll or use the zoom slider to zoom"></canvas>
+        </div>
+        <input type="file" id="heroFile" accept="image/*" hidden>
+        <div class="row" style="margin-top:10px">
+          <label class="btn small" for="heroFile" style="flex:none">Choose another…</label>
+          <label>Shape <select id="ratio">
+            <option value="1.7778">16:9 (homepage cards, social previews)</option>
+            <option value="1">1:1 (article page frame)</option>
+            <option value="1.3333">4:3</option>
+            <option value="1.5">3:2</option>
+            <option value="0">Keep the original shape</option>
+          </select></label>
+          <label>Zoom <input type="range" id="zoom" min="1" max="4" step="0.01" value="1"></label>
+        </div>
+        <div class="row">
+          <label>Format <select id="fmt"><option value="image/webp">WebP</option><option value="image/jpeg">JPG</option><option value="image/png">PNG</option></select></label>
+          <label>Width (px) <select id="outW"><option>1200</option><option selected>1600</option><option>2000</option><option>2400</option></select></label>
+          <label>Quality <select id="qual"><option value="0.9">High</option><option value="0.82" selected>Normal</option><option value="0.7">Small file</option></select></label>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="step">
+        <h3><i>2</i> Article</h3>
+        <label>Which article is this for? <select id="heroArticle"><option value="">The article in the editor</option></select></label>
+        <label>Description for screen readers (image_alt) <input id="heroAlt"></label>
+      </div>
+      <div class="step">
+        <h3><i>3</i> Save</h3>
+        <div class="result" id="heroResult">Pick an image first.</div>
+        <div class="row" style="margin-top:10px">
+          <button type="button" class="go" id="heroUpload" disabled>Upload and update front matter</button>
+          <button type="button" id="heroDownload" disabled>Download</button>
+        </div>
+        <div class="log" id="heroLog"></div>
+      </div>
+      <details class="step" id="tokBox">
+        <summary>GitHub token (needed for Upload)</summary>
+        <p class="hint" style="font-size:13px">Only someone with write access to the repo can upload. Create a <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">fine-grained token</a> for <b>R2Pitou/R2Pitou</b> only, with <b>Contents: Read and write</b>. It stays in this browser and is sent only to api.github.com.</p>
+        <label>Token <input type="password" id="tok" autocomplete="off" placeholder="github_pat_…"></label>
+        <label style="flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-weight:400"><input type="checkbox" id="tokRemember" style="width:18px;min-height:18px"> Remember in this browser</label>
+      </details>
+    </div>
+  </div>
+</section>
 <div class="toast" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/turndown@7.1.3/dist/turndown.js"></script>
@@ -149,6 +227,7 @@ let touched = {slug:false, urls:false};
 let files = [];          // attachments: {id, file, url}
 let heroKey = null;      // src of the chosen hero, "" for none, null for first
 let items = [];          // current image list: {src, name, file?, inText}
+let draftHero = null;    // processed hero from the Hero image tab: {url, blob, uploaded}
 
 const pad = n => String(n).padStart(2,"0");
 function nowDate(){ const d = new Date(Date.now() + 7*3600e3);
@@ -327,10 +406,13 @@ function render(){
   const inText = [...new Set(phs.map(p => p.dataset.src))];
   const extra = files.map(x => x.url).filter(u => !inText.includes(u));
   const srcs = [...inText, ...extra];
+  const off = draftHero ? 1 : 0;
   items = srcs.map((src, i) => {
     const file = (files.find(x => x.url === src) || {}).file;
-    return {src, file, inText: inText.includes(src), name: `${slug || "slug"}-${i ? pad(i) : "hero"}${extOf(src, file)}`};
+    const n = i + off;
+    return {src, file, inText: inText.includes(src), name: `${slug || "slug"}-${n ? pad(n) : "hero"}${extOf(src, file)}`};
   });
+  if (draftHero) { items.unshift({src: draftHero.url, file: draftHero.blob, inText: false, uploaded: draftHero.uploaded, name: `${slug || "slug"}-hero${EXT[draftHero.blob.type] || ".jpg"}`}); srcs.unshift(draftHero.url); }
   if (heroKey !== null && heroKey !== "" && !srcs.includes(heroKey)) heroKey = null;
   const hero = heroKey === "" ? -1 : heroKey === null ? (srcs.length ? 0 : -1) : srcs.indexOf(heroKey);
 
@@ -372,13 +454,15 @@ function renderAttachments(hero){
     li.innerHTML = `<img alt=""><div><code></code><div class="src"></div></div><div class="acts"></div>`;
     li.querySelector("img").src = it.src;
     li.querySelector("code").textContent = `assets/images/${it.name}`;
-    li.querySelector(".src").textContent = (i === hero ? "Hero · " : "") + (it.file ? `from ${it.file.name}` : "from the pasted article") + (it.inText ? "" : " · not in the text");
+    const isDraftHero = !!(draftHero && it.src === draftHero.url);
+    li.querySelector(".src").textContent = (i === hero ? "Hero · " : "") + (isDraftHero ? `from the Hero image tab${it.uploaded ? " · uploaded" : ""}` : it.file ? `from ${it.file.name}` : "from the pasted article") + (it.inText || isDraftHero ? "" : " · not in the text");
     const acts = li.querySelector(".acts");
     const btn = (label, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = "small"; b.textContent = label; b.onclick = fn; acts.append(b); };
     if (i !== hero) btn("Make hero", () => { heroKey = it.src; render(); });
-    if (!it.inText) btn("Insert", () => insertImage(it.src));
+    if (!it.inText && !isDraftHero) btn("Insert", () => insertImage(it.src));
     btn("Download", () => downloadImage(it));
-    if (it.file) btn("Remove", () => { ed.querySelectorAll(".ph").forEach(p => { if (p.dataset.src === it.src) p.remove(); }); files = files.filter(x => x.url !== it.src); URL.revokeObjectURL(it.src); render(); });
+    if (isDraftHero) btn("Remove", () => { draftHero = null; render(); });
+    else if (it.file) btn("Remove", () => { ed.querySelectorAll(".ph").forEach(p => { if (p.dataset.src === it.src) p.remove(); }); files = files.filter(x => x.url !== it.src); URL.revokeObjectURL(it.src); render(); });
     ul.append(li);
   });
   const li = document.createElement("li"); li.style.display = "flex"; li.style.gap = "8px"; li.style.flexWrap = "wrap";
@@ -505,6 +589,166 @@ $("#gh").onclick = () => {
   if (url.length > 60000) { navigator.clipboard?.writeText(value).catch(() => {}); window.open(`https://github.com/${REPO}/new/${BRANCH}?filename=${encodeURIComponent(path)}`, "_blank", "noopener"); toast("Too long for a link: the file is copied, paste it into GitHub"); return; }
   window.open(url, "_blank", "noopener");
 };
+
+/* ---------- tabs ---------- */
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".tabs button").forEach(x => x.setAttribute("aria-selected", x === b));
+  $("#articleTab").hidden = b.dataset.tab !== "articleTab";
+  $("#heroTab").hidden = b.dataset.tab !== "heroTab";
+  if (b.dataset.tab === "heroTab") { loadArticles(); drawCrop(); heroInfo(); }
+});
+
+/* ---------- GitHub API ---------- */
+const TOKKEY = "wd-gh-token";
+try { const t = localStorage.getItem(TOKKEY); if (t) { $("#tok").value = t; $("#tokRemember").checked = true; } } catch {}
+const tokSave = () => { try { $("#tokRemember").checked && $("#tok").value ? localStorage.setItem(TOKKEY, $("#tok").value.trim()) : localStorage.removeItem(TOKKEY); } catch {} heroInfo(); };
+$("#tok").addEventListener("input", tokSave); $("#tokRemember").addEventListener("change", tokSave);
+async function gh(path, opts = {}){
+  const headers = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"};
+  const tok = $("#tok").value.trim(); if (tok) headers.Authorization = `Bearer ${tok}`;
+  if (opts.body) headers["Content-Type"] = "application/json";
+  const r = await fetch(`https://api.github.com/repos/${REPO}/${path}`, {...opts, headers, cache: "no-store"});
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok && !(opts.allow404 && r.status === 404)) throw new Error(`${r.status} ${data.message || r.statusText}`);
+  return r.status === 404 ? null : data;
+}
+const b64FromBytes = bytes => { let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); };
+const b64FromText = t => b64FromBytes(new TextEncoder().encode(t));
+const textFromB64 = b => new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\n/g, "")), c => c.charCodeAt(0)));
+
+let articles = null;
+async function loadArticles(){
+  if (articles) return;
+  articles = [];
+  try {
+    const tree = await gh(`git/trees/${BRANCH}?recursive=1`);
+    for (const t of tree.tree) { const m = t.path.match(/^articles\/(?:(.+)\/)?([^/]+)\/index\.(md|html)$/); if (m) articles.push({path: t.path, slug: m[2], cat: m[1] || ""}); }
+    articles.sort((a, b) => (a.cat + a.slug).localeCompare(b.cat + b.slug));
+    $("#heroArticle").insertAdjacentHTML("beforeend", articles.map((a, i) => `<option value="${i}">${esc(a.cat ? a.cat + " / " : "")}${esc(a.slug)}</option>`).join(""));
+  } catch (e) { heroLog(`Could not list articles from GitHub: ${e.message}`, "e"); }
+}
+
+/* ---------- crop ---------- */
+const cv = $("#cropCanvas"), cx2 = cv.getContext("2d");
+let src = null, crop = {cx: 0, cy: 0, z: 1}, outBlob = null, outUrl = null;
+function cropRect(){
+  const iw = src.naturalWidth, ih = src.naturalHeight;
+  const r = +$("#ratio").value || iw / ih;
+  let w, h; if (iw / ih > r) { h = ih; w = ih * r; } else { w = iw; h = iw / r; }
+  w /= crop.z; h /= crop.z;
+  crop.cx = Math.min(Math.max(crop.cx, w / 2), iw - w / 2);
+  crop.cy = Math.min(Math.max(crop.cy, h / 2), ih - h / 2);
+  return {x: crop.cx - w / 2, y: crop.cy - h / 2, w, h, r};
+}
+function drawCrop(){
+  if (!src || $("#heroTab").hidden) return;
+  const c = cropRect(), W = cv.parentElement.clientWidth, dpr = devicePixelRatio || 1;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(W / c.r * dpr);
+  cx2.imageSmoothingQuality = "high";
+  cx2.drawImage(src, c.x, c.y, c.w, c.h, 0, 0, cv.width, cv.height);
+  clearTimeout(drawCrop.t); drawCrop.t = setTimeout(encode, 250);
+}
+new ResizeObserver(drawCrop).observe($("#cropBox"));
+function loadHero(file){
+  if (!file || !file.type.startsWith("image/")) return;
+  const img = new Image();
+  img.onload = () => { src = img; crop = {cx: img.naturalWidth / 2, cy: img.naturalHeight / 2, z: 1}; $("#zoom").value = 1;
+    $("#cropEmpty").hidden = true; cv.hidden = false; $("#cropBox").style.minHeight = "0"; drawCrop(); };
+  img.src = URL.createObjectURL(file);
+}
+$("#heroFile").onchange = e => loadHero(e.target.files[0]);
+const cb = $("#cropBox");
+["dragenter","dragover"].forEach(t => cb.addEventListener(t, e => { e.preventDefault(); cb.classList.add("over"); }));
+["dragleave","drop"].forEach(t => cb.addEventListener(t, e => { e.preventDefault(); cb.classList.remove("over"); }));
+cb.addEventListener("drop", e => loadHero(e.dataTransfer.files[0]));
+let dragging = null;
+cv.addEventListener("pointerdown", e => { dragging = {x: e.clientX, y: e.clientY}; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener("pointermove", e => { if (!dragging) return; const c = cropRect(), k = c.w / cv.clientWidth;
+  crop.cx -= (e.clientX - dragging.x) * k; crop.cy -= (e.clientY - dragging.y) * k; dragging = {x: e.clientX, y: e.clientY}; drawCrop(); });
+cv.addEventListener("pointerup", () => dragging = null);
+cv.addEventListener("wheel", e => { e.preventDefault(); crop.z = Math.min(4, Math.max(1, crop.z * (e.deltaY < 0 ? 1.08 : 1 / 1.08))); $("#zoom").value = crop.z; drawCrop(); }, {passive: false});
+$("#zoom").oninput = e => { crop.z = +e.target.value; drawCrop(); };
+["ratio","fmt","outW","qual"].forEach(id => $("#" + id).addEventListener("change", drawCrop));
+
+function encode(){
+  if (!src) return;
+  const c = cropRect();
+  const w = Math.round(Math.min(+$("#outW").value, c.w)), h = Math.round(w / c.r);
+  const out = document.createElement("canvas"); out.width = w; out.height = h;
+  const o = out.getContext("2d"); o.imageSmoothingQuality = "high";
+  const type = $("#fmt").value;
+  if (type === "image/jpeg") { o.fillStyle = "#fff"; o.fillRect(0, 0, w, h); }
+  o.drawImage(src, c.x, c.y, c.w, c.h, 0, 0, w, h);
+  out.toBlob(blob => {
+    if (!blob) return;
+    outBlob = blob; if (outUrl) URL.revokeObjectURL(outUrl); outUrl = URL.createObjectURL(blob);
+    outBlob.dims = `${w}×${h}`;
+    if (blob.type !== type) heroLog(`This browser can't save ${type.split("/")[1].toUpperCase()}, so it saved ${blob.type.split("/")[1].toUpperCase()} instead.`, "e");
+    heroInfo();
+  }, type, +$("#qual").value);
+}
+
+/* ---------- target article and file name ---------- */
+function target(){
+  const v = $("#heroArticle").value;
+  if (v === "") { const slug = F("slug").value.trim(); return {draft: true, slug, label: slug ? `the article in the editor (${slug})` : "the article in the editor (no title yet)"}; }
+  const a = articles[+v]; return {draft: false, ...a, label: a.path};
+}
+const heroName = () => { const t = target(); return t.slug && outBlob ? `${t.slug}-hero${EXT[outBlob.type] || ".jpg"}` : ""; };
+function heroInfo(){
+  const t = target(), name = heroName();
+  $("#heroResult").textContent = !outBlob ? "Pick an image first." : !t.slug ? "Give the article a title first (Article tab)." :
+    `assets/images/${name}\n${outBlob.dims} · ${(outBlob.size / 1024).toFixed(0)} KB\nimage: /assets/images/${name}  →  ${t.label}`;
+  const ready = !!(outBlob && t.slug && /^[a-z0-9-]+$/.test(t.slug));
+  $("#heroDownload").disabled = !ready;
+  $("#heroUpload").disabled = !ready || !$("#tok").value.trim();
+  $("#heroUpload").title = $("#tok").value.trim() ? "" : "Add a GitHub token below first";
+}
+$("#heroArticle").onchange = async () => {
+  heroInfo(); const t = target();
+  if (t.draft) { $("#heroAlt").value = F("image_alt").value; return; }
+  try { const f = await gh(`contents/${t.path}?ref=${BRANCH}`); const fm = textFromB64(f.content).split(/\n---[ \t]*\r?\n/)[0];
+    const m = fm.match(/^image_alt:\s*"?(.*?)"?\s*$/m); $("#heroAlt").value = m ? m[1].replace(/\\"/g, '"') : ""; } catch {}
+};
+$("#heroDownload").onclick = () => saveBlob(outBlob, heroName());
+
+function heroLog(msg, cls){ const d = document.createElement("div"); if (cls) d.className = cls; d.textContent = msg; $("#heroLog").append(d); }
+function setFm(text, key, value){
+  const m = text.match(/^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(\r?\n|$)/);
+  if (!m) throw new Error("this article has no front matter");
+  let fm = m[1]; const line = `${key}: ${value}`, re = new RegExp(`^${key}:.*$`, "m");
+  if (re.test(fm)) fm = fm.replace(re, line);
+  else if (key === "image_alt" && /^image:.*$/m.test(fm)) fm = fm.replace(/^image:.*$/m, l => `${l}\n${line}`);
+  else fm += `\n${line}`;
+  return text.slice(0, m.index) + `---\n${fm}\n---` + m[2] + text.slice(m.index + m[0].length);
+}
+$("#heroUpload").onclick = async () => {
+  const t = target(), name = heroName(), path = `assets/images/${name}`, alt = $("#heroAlt").value.replace(/\s+/g, " ").trim();
+  $("#heroLog").textContent = ""; $("#heroUpload").disabled = true;
+  try {
+    const existing = await gh(`contents/${path}?ref=${BRANCH}`, {allow404: true});
+    if (existing && !confirmOverwrite.armed) { confirmOverwrite.armed = true; heroLog(`${path} already exists. Click Upload again to replace it.`, "e"); return; }
+    confirmOverwrite.armed = false;
+    const bytes = new Uint8Array(await outBlob.arrayBuffer());
+    heroLog(`Uploading ${path} (${(bytes.length / 1024).toFixed(0)} KB)…`);
+    await gh(`contents/${path}`, {method: "PUT", body: JSON.stringify({message: `${existing ? "Replace" : "Add"} hero image: ${t.slug}`, content: b64FromBytes(bytes), branch: BRANCH, ...(existing ? {sha: existing.sha} : {})})});
+    heroLog(`Uploaded ${path}`, "k");
+    if (t.draft) {
+      draftHero = {url: outUrl, blob: outBlob, uploaded: true}; outUrl = null; heroKey = null;
+      if (alt) F("image_alt").value = alt;
+      render(); heroLog("The article in the editor now uses it as image:. Finish the article in the Article tab.", "k");
+    } else {
+      const f = await gh(`contents/${t.path}?ref=${BRANCH}`);
+      let text = setFm(textFromB64(f.content), "image", `/assets/images/${name}`);
+      if (alt) text = setFm(text, "image_alt", JSON.stringify(alt));
+      await gh(`contents/${t.path}`, {method: "PUT", body: JSON.stringify({message: `Update hero image: ${t.slug}`, content: b64FromText(text), branch: BRANCH, sha: f.sha})});
+      heroLog(`Updated image: in ${t.path}. The site rebuilds in a minute or two.`, "k");
+    }
+  } catch (e) { heroLog(`Failed: ${e.message}`, "e"); }
+  finally { heroInfo(); }
+};
+const confirmOverwrite = {armed: false};
+F("slug").addEventListener("input", heroInfo); F("title").addEventListener("input", heroInfo);
 
 /* ---------- wiring ---------- */
 let initialDate = nowDate();
