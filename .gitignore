@@ -60,3 +60,6 @@ pnpm-debug.log*
 __pycache__/
 Working-draft-vs-code-ws.code-workspace
 articles/technology/chatgpt-read-aloud-ruined-youtube-explainers/index-orig.md
+
+# Local publisher tool
+tools/publisher/.venv/

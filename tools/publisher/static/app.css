@@ -1,0 +1,73 @@
+:root {
+  --bg: #f6f5f1; --panel: #fff; --ink: #1d1d1b; --muted: #6b6a66; --line: #dcd9d1;
+  --accent: #1f5f8b; --danger: #a4262c; --ok: #2e6b35;
+  font-family: system-ui, "Segoe UI", "Noto Sans Khmer", "Khmer OS", sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); }
+.top { display: flex; align-items: center; gap: 1.5rem; padding: .6rem 1.2rem; background: var(--ink); color: #fff; }
+.top h1 { font-size: 1rem; margin: 0; }
+.top nav { display: flex; gap: .3rem; }
+.top .repo { margin-left: auto; font-size: .75rem; opacity: .7; }
+.tab { background: transparent; color: #fff; border: 1px solid transparent; padding: .3rem .8rem; border-radius: 4px; cursor: pointer; }
+.tab.active { border-color: #fff; }
+.queue { display: flex; gap: 1rem; align-items: center; padding: .5rem 1.2rem; background: #fff4cf; border-bottom: 1px solid #e8d48a; }
+.tab-panel { display: flex; gap: 1.2rem; padding: 1.2rem; align-items: flex-start; }
+.col { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 1rem; }
+.col.left { flex: 1 1 60%; min-width: 0; }
+.col.right { flex: 0 0 420px; position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow: auto; }
+.col.wide { flex: 1; }
+.panel-head { display: flex; align-items: baseline; gap: .8rem; margin: .2rem 0 .5rem; }
+.panel-head h2 { font-size: .95rem; margin: 0; }
+.panel-head .ghost { margin-left: auto; }
+h2 { font-size: 1rem; }
+.hint, .sub { color: var(--muted); font-size: .8rem; }
+.editor { min-height: 320px; max-height: 60vh; overflow: auto; border: 1px solid var(--line); border-radius: 6px; padding: 1rem 1.4rem; font-family: Georgia, "Noto Serif Khmer", serif; line-height: 1.6; margin-bottom: 1rem; }
+.editor:empty::before { content: attr(data-placeholder); color: var(--muted); }
+.editor img { max-width: 100%; height: auto; display: block; margin: .5rem auto; }
+.editor figcaption { text-align: center; color: var(--muted); font-size: .9rem; }
+.editor blockquote { border-left: 3px solid var(--line); margin-left: 0; padding-left: 1rem; font-style: italic; }
+.editor pre { background: #f2f1ec; padding: .8rem; overflow: auto; }
+.preview { background: #1f1f1d; color: #eae7df; padding: 1rem; border-radius: 6px; white-space: pre-wrap; word-break: break-word; font-size: .82rem; max-height: 50vh; overflow: auto; }
+form label { display: block; font-size: .8rem; font-weight: 600; margin-bottom: .7rem; }
+form input:not([type=checkbox]):not([type=radio]), form select, form textarea { display: block; width: 100%; margin-top: .25rem; padding: .4rem .5rem; border: 1px solid var(--line); border-radius: 4px; font: inherit; font-weight: 400; font-size: .9rem; }
+form input:invalid, form textarea:invalid, form select:invalid { border-color: #d9a3a3; }
+.row { display: flex; gap: .7rem; }
+.row > label { flex: 1; }
+.toggle { display: flex; gap: .5rem; align-items: center; font-weight: 400; }
+fieldset { border: 1px solid var(--line); border-radius: 6px; margin: 0 0 .8rem; padding: .6rem .8rem; }
+legend { font-size: .8rem; font-weight: 700; }
+.chips { display: flex; flex-wrap: wrap; gap: .3rem; border: 1px solid var(--line); border-radius: 4px; padding: .3rem; margin-top: .25rem; }
+.chips input { flex: 1; min-width: 8rem; border: 0 !important; margin: 0 !important; padding: .2rem !important; outline: none; }
+.chip { background: #e6eef4; color: var(--accent); border-radius: 999px; padding: .1rem .3rem .1rem .6rem; font-weight: 500; display: inline-flex; align-items: center; gap: .2rem; }
+.chip button { border: 0; background: transparent; cursor: pointer; color: inherit; font-size: 1rem; line-height: 1; }
+.suggest { border: 1px dashed var(--accent); background: transparent; color: var(--accent); border-radius: 999px; padding: .05rem .5rem; cursor: pointer; font-size: .75rem; margin: .2rem .2rem 0 0; }
+.images { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: .4rem; margin-bottom: .6rem; }
+.images label { margin: 0; font-weight: 400; font-size: .7rem; text-align: center; border: 2px solid transparent; border-radius: 4px; padding: 2px; cursor: pointer; }
+.images label:has(input:checked) { border-color: var(--accent); }
+.images img { width: 100%; height: 60px; object-fit: cover; display: block; }
+.images input { display: none; }
+.links { display: flex; gap: 1rem; flex-wrap: wrap; }
+button { font: inherit; padding: .45rem .9rem; border-radius: 4px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+button.danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+button.link { border: 0; background: none; color: var(--accent); padding: 0; font-size: .78rem; text-decoration: underline; }
+button.ghost { font-size: .8rem; padding: .2rem .6rem; }
+button:disabled { opacity: .5; cursor: progress; }
+.actions { display: flex; gap: .6rem; justify-content: flex-end; margin-top: .6rem; }
+.status { margin-top: 1rem; padding: .8rem; border-radius: 6px; font-size: .85rem; white-space: pre-wrap; word-break: break-word; }
+.status.error { background: #fbeaea; border: 1px solid #e3b3b3; color: var(--danger); }
+.status.ok { background: #eaf5ea; border: 1px solid #b3d6b6; color: var(--ok); }
+.status.info { background: #eef3f8; border: 1px solid #c6d6e6; }
+.status pre { white-space: pre-wrap; font-size: .78rem; margin: .5rem 0 0; color: var(--ink); }
+table { width: 100%; border-collapse: collapse; font-size: .9rem; margin-top: .8rem; }
+th, td { text-align: left; padding: .4rem; border-bottom: 1px solid var(--line); }
+.badge { font-size: .7rem; background: #eee; border-radius: 3px; padding: .05rem .35rem; color: var(--muted); }
+.bulk-bar { display: flex; gap: 1.5rem; align-items: center; margin-top: 1rem; }
+.bulk-bar button { margin-left: auto; }
+dialog { border: 1px solid var(--line); border-radius: 8px; max-width: 520px; }
+[hidden] { display: none !important; }
+.editor h2 { font-size: 1.4rem; margin: 1.4rem 0 .4rem; }
+.editor h3 { font-size: 1.2rem; margin: 1.2rem 0 .4rem; }
+.editor h4 { font-size: 1.05rem; margin: 1rem 0 .4rem; }
+.row > label:first-child { flex: 0 0 38%; }
