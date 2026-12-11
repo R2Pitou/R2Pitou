@@ -1,0 +1,545 @@
+---
+layout: null
+permalink: /editor/
+sitemap: false
+---
+{% raw %}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Article editor · Working-Draft</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<style>
+/* Article editor for working-draft.org: paste or write on the left; front matter, attachments,
+   lint and the finished index.md on the right. Static page, nothing leaves the browser except
+   the optional "already exists?" check against the public GitHub API. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1115);--pane:light-dark(#fafafa,#161920);--ink:light-dark(#0b0b10,#e8e9ec);--mute:light-dark(#62646b,#9a9ca3);--line:light-dark(#e3e4e8,#2a2d35);--green:#00a862;--greenInk:light-dark(#00804a,#3fd894);--bad:light-dark(#b42318,#ff8a80);--warn:light-dark(#8a5a00,#f5c26b);--code:light-dark(#f4f5f7,#0b0d11)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,"Noto Sans Khmer",sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+.bar{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.bar h1{font:500 17px/1 "Space Grotesk",Inter,sans-serif;margin:0;margin-inline-end:auto}
+.bar .hint{color:var(--mute);font-size:13px}
+button,.btn{font:600 14px Inter,sans-serif;min-height:40px;padding:0 14px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.ed:focus-visible,.btn:focus-visible{outline:2px solid var(--green);outline-offset:1px}
+button.go{background:var(--green);border-color:var(--green);color:#fff}
+button.small,.btn.small{min-height:32px;padding:0 10px;font-size:13px}
+button:disabled{opacity:.5;cursor:not-allowed}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:0}
+.pane{display:flex;flex-direction:column;min-height:0;border-inline-end:1px solid var(--line)}
+.pane:last-child{border:0;background:var(--pane)}
+.label{font:600 12px Inter;color:var(--mute);padding:10px 16px 0}
+.ed{flex:1;overflow:auto;padding:16px 28px 40px;font:17px/1.65 Georgia,"Noto Serif Khmer",serif;outline:none}
+.ed:empty::before{content:"Paste an article copied from Medium, or start writing.";color:var(--mute);font-family:Inter,sans-serif;font-size:15px}
+.ed h2{font:600 24px/1.25 Inter,sans-serif;margin:28px 0 8px}.ed h3{font:600 20px/1.3 Inter,sans-serif;margin:24px 0 6px}.ed h4{font:600 17px Inter,sans-serif}
+.ed blockquote{margin:16px 0;padding-inline-start:16px;border-inline-start:3px solid var(--line);font-style:italic}
+.ed pre{background:var(--code);padding:12px;border-radius:6px;overflow-x:auto;font:13px/1.5 "JetBrains Mono",monospace}
+.ed a{color:var(--greenInk)}
+.ph{display:block;margin:16px 0;padding:8px;border:1px dashed var(--mute);border-radius:6px;font:12px Inter,sans-serif;color:var(--mute);text-align:center;user-select:none}
+.ph img{display:block;max-width:100%;max-height:360px;margin:0 auto 6px;border-radius:4px}
+.ph b{color:var(--ink)}
+.right{flex:1;overflow:auto;padding:4px 16px 24px}
+h2.sec{font:600 12px Inter;color:var(--mute);margin:16px 0 6px;display:flex;gap:8px;align-items:center}
+form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 12px;margin:10px 0 4px}
+form label{display:flex;flex-direction:column;gap:3px;font:600 12px Inter;color:var(--mute)}
+form .wide{grid-column:1/-1}
+input,select,textarea{font:400 15px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-height:40px;width:100%}
+textarea{resize:vertical;min-height:62px}
+.chk{flex-direction:row!important;align-items:center;gap:8px!important;color:var(--ink)!important;font-weight:400!important}
+.chk input{width:18px;min-height:18px}
+details{grid-column:1/-1;border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+details summary{cursor:pointer;font:600 12px Inter;color:var(--mute);padding:4px 0}
+details .g{display:grid;gap:10px;margin:8px 0 4px}
+.att{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.att li{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+.att img{width:64px;height:48px;object-fit:cover;border-radius:4px;background:var(--code)}
+.att code{font:13px "JetBrains Mono",monospace;font-weight:600;overflow-wrap:anywhere}
+.att .src{font-size:12px;color:var(--mute);overflow-wrap:anywhere}
+.att .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.att li.hero{border-color:var(--green)}
+.drop{border:1px dashed var(--line);border-radius:6px;padding:10px;color:var(--mute);font-size:13px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.drop.over{border-color:var(--green);color:var(--ink)}
+.lint{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:13px}
+.lint li{padding:6px 10px;border-radius:6px;display:flex;gap:8px}
+.lint li b{flex:none;width:62px}
+.lint .e{background:light-dark(#fdecea,#2b1614);color:var(--bad)}
+.lint .w{background:light-dark(#fff6e0,#2a2210);color:var(--warn)}
+.lint .ok{background:light-dark(#e8f7ef,#10261b);color:var(--greenInk)}
+.outhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0}
+.outhead code{font:13px "JetBrains Mono",monospace;background:var(--code);padding:4px 8px;border-radius:4px;overflow-wrap:anywhere;margin-inline-end:auto}
+pre.out{margin:0;background:var(--code);border:1px solid var(--line);border-radius:6px;padding:14px;font:13px/1.55 "JetBrains Mono",monospace;white-space:pre-wrap;word-break:break-word;min-height:160px}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:6px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(max-width:860px){main{grid-template-columns:1fr;grid-auto-rows:minmax(60vh,auto)}.pane{border-inline-end:0;border-bottom:1px solid var(--line)}body,html{height:auto}}
+@media(max-width:600px){form{grid-template-columns:1fr}.ed{padding:12px 16px 32px}.att li{grid-template-columns:48px minmax(0,1fr)}.att .acts{grid-column:1/-1;justify-content:flex-start}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>Article editor</h1>
+  <span class="hint">Write or paste on the left. Everything else is on the right.</span>
+  <button type="button" id="clear">Start over</button>
+</div>
+<main>
+  <section class="pane">
+    <div class="label">Article</div>
+    <div id="ed" class="ed" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Article"></div>
+  </section>
+  <section class="pane">
+    <div class="right">
+      <h2 class="sec">Front matter</h2>
+      <form id="f" autocomplete="off">
+        <label class="wide">Title <input name="title"></label>
+        <label>Category <select name="category"></select></label>
+        <label>Date <input name="date" placeholder="2026-06-02 09:00:00 +0700"></label>
+        <label class="wide">Summary <textarea name="summary" rows="2"></textarea></label>
+        <label class="wide">Tags, separated by commas <input name="tags" placeholder="governance, digital-maturity"></label>
+        <label class="chk wide"><input type="checkbox" name="featured"> Featured on the homepage (3 at most)</label>
+        <label class="wide">Hero image description (image_alt) <input name="image_alt"></label>
+        <label class="chk wide"><input type="checkbox" name="drop" checked> Leave the hero out of the text (the page shows it at the top)</label>
+        <details>
+          <summary>Medium link, slug and URLs</summary>
+          <div class="g">
+            <label>Medium URL (optional) <input name="medium_url" placeholder="https://medium.com/..."></label>
+            <label>Slug <input name="slug"></label>
+            <label>permalink <input name="permalink"></label>
+            <label>canonical_url <input name="canonical_url"></label>
+            <label class="chk"><input type="checkbox" name="canon_medium"> Use the Medium URL as canonical_url</label>
+          </div>
+        </details>
+      </form>
+
+      <h2 class="sec">Attachments</h2>
+      <div class="drop" id="dropzone">
+        <label class="btn small" for="files">Browse…</label>
+        <input type="file" id="files" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml" multiple hidden>
+        <span>or drop images here. Click <b>Insert</b> to place one at the cursor.</span>
+      </div>
+      <ul class="att" id="att"></ul>
+
+      <h2 class="sec">Lint</h2>
+      <ul class="lint" id="lint"></ul>
+
+      <h2 class="sec">index.md</h2>
+      <div class="outhead">
+        <code id="path">articles/…/index.md</code>
+        <button type="button" class="small" id="copy">Copy</button>
+        <button type="button" class="small" id="dl">Download</button>
+        <button type="button" class="go small" id="gh">Create on GitHub</button>
+      </div>
+      <pre class="out" id="out"></pre>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/turndown@7.1.3/dist/turndown.js"></script>
+<script>
+{
+const SITE = "https://working-draft.org";
+const REPO = "R2Pitou/R2Pitou", BRANCH = "main";
+const CATS = ["architecture","systems","security","governance","writing","identity","notes","portfolio","technology"];
+const $ = s => document.querySelector(s);
+const ed = $("#ed"), f = $("#f"), F = n => f.elements[n];
+let touched = {slug:false, urls:false};
+let files = [];          // attachments: {id, file, url}
+let heroKey = null;      // src of the chosen hero, "" for none, null for first
+let items = [];          // current image list: {src, name, file?, inText}
+
+const pad = n => String(n).padStart(2,"0");
+function nowDate(){ const d = new Date(Date.now() + 7*3600e3);
+  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())} +0700`; }
+const slugify = t => (t||"").normalize("NFKD").replace(/[̀-ͯ]/g,"").replace(/[^\x00-\x7f]/g,"").replace(/['’‘`]/g,"").replace(/[^a-zA-Z0-9]+/g,"-").replace(/^-+|-+$/g,"").toLowerCase();
+const tagSlug = t => t.normalize("NFC").trim().toLowerCase().replace(/['’]/g,"").replace(/[\s_]+/g,"-").replace(/-{2,}/g,"-").replace(/^-|-$/g,"");
+const txt = el => (el.textContent||"").replace(/\s+/g," ").trim();
+const q = s => JSON.stringify(s||"");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---------- cleaning Medium HTML ---------- */
+const CLUTTER = new RegExp("^(" + [
+  "member-only story","follow(ing)?","\\d+\\s+min read","listen","share","more","[·•\\-–—]{1,3}","\\d+(\\.\\d+)?[km]?",
+  "press enter or click to view image in full size","some rights reserved","all rights reserved","top highlight","sign up","sign in",
+  "open in app","write","published in .{1,80}","\\d+\\s+responses?","responses?\\s*\\(\\d+\\)","see all responses","write a response",
+  "what are your thoughts\\??","help\\s+status\\s+about.*","(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.? \\d{1,2}(, \\d{4})?"
+].join("|") + ")$","i");
+const TAIL = /^(written by\b.*|responses?\s*\(\d+\)|\d+ responses?|more from .{1,120}|recommended from medium|sign up to discover human stories.*|get the medium app|see more recommendations|no responses yet|about the author)$/i;
+const TESTID = /clap|share|follow|bookmark|response|audio|listen|authorName|authorPhoto|storyPublishDate|storyReadTime|publicationName|headerSocial|footer/i;
+const MONTHS = {jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+
+function bestSrc(img){
+  const c = [];
+  const add = (set, webp) => (set||"").split(",").forEach(p => {
+    const [u, w] = p.trim().split(/\s+/); if (!u) return;
+    let width = parseInt(w) || +((u.match(/resize:(?:fit|fill):(\d+)/)||u.match(/\/max\/(\d+)\//)||[])[1]||0);
+    c.push([width, (webp || u.includes("format:webp")) ? 0 : 1, u]);
+  });
+  add(img.getAttribute("srcset"));
+  const pic = img.closest("picture");
+  if (pic) pic.querySelectorAll("source").forEach(s => add(s.getAttribute("srcset"), (s.type||"").includes("webp")));
+  add(img.getAttribute("src"));
+  c.sort((a,b) => b[0]-a[0] || b[1]-a[1]);
+  return c.length ? c[0][2] : "";
+}
+function embedUrl(src){
+  try{
+    if (src.startsWith("//")) src = "https:" + src;
+    const u = new URL(src, "https://medium.com");
+    if (u.hostname.includes("embedly.com")) { const v = u.searchParams.get("url") || u.searchParams.get("src"); if (v) return embedUrl(v); }
+    let m;
+    if (/youtube(-nocookie)?\.com$/.test(u.hostname.replace(/^www\./,"")) && (m = u.pathname.match(/\/embed\/([\w-]{6,})/))) return "https://www.youtube.com/watch?v=" + m[1];
+    if (u.hostname === "youtu.be") return "https://www.youtube.com/watch?v=" + u.pathname.slice(1);
+    if (u.hostname === "gist.github.com") return "https://gist.github.com" + u.pathname.replace(/\.js$/,"");
+    if (u.hostname === "player.vimeo.com" && (m = u.pathname.match(/\/video\/(\d+)/))) return "https://vimeo.com/" + m[1];
+    return u.href;
+  }catch{ return ""; }
+}
+function cleanLink(h){
+  try{ const u = new URL(h); if (u.hostname.endsWith("medium.com")) u.searchParams.delete("source"); return u.href; }catch{ return h; }
+}
+function removeUp(el){
+  let p = el.parentElement; el.remove();
+  while (p && p !== p.ownerDocument.body && !txt(p) && !p.querySelector("img,hr")) { const up = p.parentElement; p.remove(); p = up; }
+}
+const LEAF = "p,div,span,a,h1,h2,h3,h4,h5,h6,li,figcaption";
+const isLeaf = el => !el.querySelector("p,div,h1,h2,h3,h4,ul,ol,blockquote,img,pre");
+
+function clean(html){
+  const doc = new DOMParser().parseFromString(html, "text/html"), b = doc.body;
+  const meta = {tags:[], title:"", subtitle:"", date:""};
+  // title, subtitle, date before clutter goes
+  const tEl = b.querySelector('[data-testid=storyTitle],.pw-post-title,h1.p-name,.graf--title') || (() => {
+    const first = [...b.querySelectorAll("h1,h2,h3,h4,p,li,blockquote")].find(e => txt(e));
+    return first && first.tagName === "H1" ? first : null; })();
+  let sEl = b.querySelector(".pw-subtitle-paragraph,.graf--subtitle,.p-summary");
+  if (tEl){
+    meta.title = txt(tEl);
+    if (!sEl && tEl.tagName === "H1") {
+      const all = [...b.querySelectorAll("h2,h3,h4,p")].filter(e => txt(e) && (tEl.compareDocumentPosition(e) & 4));
+      if (all[0] && /^H[234]$/.test(all[0].tagName)) sEl = all[0];
+    }
+    tEl.remove();
+  }
+  if (sEl){ meta.subtitle = txt(sEl); sEl.remove(); }
+  b.querySelectorAll('[data-testid=storyPublishDate],time').forEach(el => {
+    const m = txt(el).match(/^([a-z]{3})[a-z]*\.? (\d{1,2}), (\d{4})$/i);
+    if (m && !meta.date && MONTHS[m[1].toLowerCase()]) meta.date = `${m[3]}-${pad(MONTHS[m[1].toLowerCase()])}-${pad(m[2])}`;
+  });
+  // embeds → plain links
+  b.querySelectorAll("iframe,script,embed").forEach(el => {
+    const src = el.getAttribute("src") || "";
+    if (el.tagName === "SCRIPT" && !src.includes("gist.github.com")) { el.remove(); return; }
+    const url = embedUrl(src); if (!url) { el.remove(); return; }
+    const p = doc.createElement("p"), a = doc.createElement("a");
+    a.href = url; a.textContent = (el.title && !/embedded content/i.test(el.title)) ? el.title : url.includes("youtube.com") ? "Watch on YouTube" : url.includes("gist.github") ? "View gist on GitHub" : url;
+    p.append(a);
+    const fig = el.closest("figure");
+    (fig && fig.querySelectorAll("img,iframe,script").length === 1 ? fig : el).replaceWith(p);
+  });
+  // tag links, licence, byline
+  b.querySelectorAll("a[href]").forEach(a => {
+    const h = a.getAttribute("href");
+    if (/medium\.com\/tag\/|header_tags|footer_tags/.test(h)) { if (txt(a)) meta.tags.push(txt(a)); removeUp(a); }
+    else if (h.includes("creativecommons.org") || /source=post_page---(byline|author|top_nav)/.test(h) || /medium\.com\/(@[^/?]+|m\/signin|plans|membership)\/?(\?|$)/.test(h)) removeUp(a);
+  });
+  b.querySelectorAll("style,noscript,button,svg,form,input,nav,footer,aside,header,link,meta,video,audio,canvas,template").forEach(e => e.remove());
+  b.querySelectorAll("[data-testid]").forEach(e => { if (TESTID.test(e.dataset.testid)) e.remove(); });
+  b.querySelectorAll("[aria-label]").forEach(e => { if (/^(clap|share|follow|bookmark|responses?|listen|more options|add to list)/i.test(e.getAttribute("aria-label"))) e.remove(); });
+  // footer: cut from the first marker to the end
+  const marker = [...b.querySelectorAll(LEAF)].find(e => isLeaf(e) && TAIL.test(txt(e)));
+  if (marker){ const r = doc.createRange(); r.setStartBefore(marker); r.setEndAfter(b.lastChild); r.deleteContents(); }
+  // images
+  b.querySelectorAll("img").forEach(img => {
+    const src = bestSrc(img);
+    const w = +(img.getAttribute("width")||999), hgt = +(img.getAttribute("height")||999);
+    if (!src || src.includes("resize:fill:") || w <= 100 || hgt <= 100 || src.startsWith("blob:")) { img.remove(); return; }
+    const n = doc.createElement("img"); n.setAttribute("src", src); n.setAttribute("alt", (img.alt||"").trim());
+    img.replaceWith(n);
+  });
+  b.querySelectorAll("picture source").forEach(s => s.remove());
+  // code blocks
+  b.querySelectorAll("pre").forEach(pre => { pre.querySelectorAll("br").forEach(br => br.replaceWith("\n")); const t = pre.textContent; pre.textContent = ""; const c = doc.createElement("code"); c.textContent = t; pre.append(c); });
+  b.querySelectorAll("pre + pre").forEach(p => { const prev = p.previousElementSibling; if (prev && prev.tagName === "PRE") { prev.firstChild.textContent += "\n" + p.textContent; p.remove(); } });
+  // clutter text
+  [...b.querySelectorAll(LEAF)].forEach(el => { if (el.isConnected && isLeaf(el) && CLUTTER.test(txt(el))) removeUp(el); });
+  b.querySelectorAll("h1,h2,h3,h4,h5,h6").forEach(h => h.querySelectorAll("strong,b,em,i").forEach(x => x.replaceWith(...x.childNodes)));
+  // keep a small semantic subset
+  const KEEP = new Set("P H1 H2 H3 H4 H5 H6 STRONG B EM I A BLOCKQUOTE UL OL LI PRE CODE FIGURE FIGCAPTION IMG HR BR TABLE THEAD TBODY TR TH TD SUP SUB".split(" "));
+  [...b.querySelectorAll("*")].reverse().forEach(el => {
+    if (!KEEP.has(el.tagName)) {
+      if (/^(DIV|SECTION|ARTICLE|MAIN)$/.test(el.tagName) && isLeaf(el) && txt(el)) { const p = doc.createElement("p"); p.append(...el.childNodes); el.replaceWith(p); }
+      else el.replaceWith(...el.childNodes);
+      return;
+    }
+    for (const a of [...el.attributes]) if (!({A:["href"],IMG:["src","alt"]}[el.tagName]||[]).includes(a.name)) el.removeAttribute(a.name);
+    if (el.tagName === "A" && el.hasAttribute("href")) el.setAttribute("href", cleanLink(el.getAttribute("href")));
+  });
+  const walker = doc.createTreeWalker(b, NodeFilter.SHOW_TEXT); const nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(n => { if (!n.parentElement?.closest("pre")) n.textContent = n.textContent.replace(/[ \t\r\n ]+/g, " "); });
+  let again = true;
+  while (again){ again = false; b.querySelectorAll("p,h1,h2,h3,h4,h5,h6,strong,b,em,i,a,blockquote,li,ul,ol,figure,figcaption").forEach(e => { if (!txt(e) && !e.querySelector("img,hr")) { e.remove(); again = true; } }); }
+  while (b.firstElementChild && /^(HR|BR)$/.test(b.firstElementChild.tagName)) b.firstElementChild.remove();
+  while (b.lastElementChild && /^(HR|BR)$/.test(b.lastElementChild.tagName)) b.lastElementChild.remove();
+  return {html: b.innerHTML.trim(), meta};
+}
+
+/* ---------- images in the editor ---------- */
+function makePh(src, alt){
+  const s = document.createElement("span"); s.className = "ph"; s.contentEditable = "false";
+  s.dataset.src = src; s.dataset.alt = alt || "";
+  return s;
+}
+function toPlaceholders(html){
+  const d = document.createElement("div"); d.innerHTML = html;
+  d.querySelectorAll("img").forEach(img => img.replaceWith(makePh(img.getAttribute("src"), img.getAttribute("alt"))));
+  return d.innerHTML;
+}
+
+/* ---------- markdown ---------- */
+const td = new TurndownService({headingStyle:"atx", codeBlockStyle:"fenced", bulletListMarker:"-", emDelimiter:"*", strongDelimiter:"**", hr:"---"});
+td.addRule("ph", {filter: n => n.classList && n.classList.contains("ph"), replacement: (c, n) => n.dataset.md ? `\n\n${n.dataset.md}\n\n` : ""});
+td.addRule("figcaption", {filter: "figcaption", replacement: c => c.trim() ? `\n\n*${c.trim()}*\n\n` : ""});
+td.addRule("figure", {filter: "figure", replacement: c => `\n\n${c.trim()}\n\n`});
+td.addRule("li", {filter: "li", replacement: (c, n, o) => {
+  c = c.replace(/^\n+/, "").replace(/\n+$/, "\n").replace(/\n/gm, "\n   ");
+  const p = n.parentNode; const prefix = p.nodeName === "OL" ? `${[...p.children].indexOf(n) + 1}. ` : "- ";
+  return prefix + c + (n.nextSibling && !/\n$/.test(c) ? "\n" : "");
+}});
+
+const EXT = {"image/png":".png","image/jpeg":".jpg","image/gif":".gif","image/webp":".webp","image/svg+xml":".svg"};
+const extOf = (src, file) => file ? (EXT[file.type] || ".png") : (((src.split("?")[0].match(/\.(png|jpe?g|gif|webp|svg)$/i)||[])[1]||"png").toLowerCase().replace("jpeg","jpg").replace(/^/, "."));
+
+/* ---------- render ---------- */
+function render(){
+  const title = F("title").value.trim(), cat = F("category").value;
+  if (!touched.slug) F("slug").value = slugify(title);
+  const slug = F("slug").value.trim();
+  if (!touched.urls){
+    F("permalink").value = `/${cat}/${slug}/`;
+    F("canonical_url").value = F("canon_medium").checked && F("medium_url").value.trim() ? F("medium_url").value.trim() : `${SITE}/${cat}/${slug}/`;
+  }
+
+  // images: those in the text (in order), then attachments not placed yet
+  const phs = [...ed.querySelectorAll(".ph")];
+  const inText = [...new Set(phs.map(p => p.dataset.src))];
+  const extra = files.map(x => x.url).filter(u => !inText.includes(u));
+  const srcs = [...inText, ...extra];
+  items = srcs.map((src, i) => {
+    const file = (files.find(x => x.url === src) || {}).file;
+    return {src, file, inText: inText.includes(src), name: `${slug || "slug"}-${i ? pad(i) : "hero"}${extOf(src, file)}`};
+  });
+  if (heroKey !== null && heroKey !== "" && !srcs.includes(heroKey)) heroKey = null;
+  const hero = heroKey === "" ? -1 : heroKey === null ? (srcs.length ? 0 : -1) : srcs.indexOf(heroKey);
+
+  let dropped = false;
+  phs.forEach(p => {
+    const it = items.find(x => x.src === p.dataset.src);
+    if (!p.querySelector("img")) { const im = document.createElement("img"); im.src = p.dataset.src; im.alt = ""; p.prepend(im, document.createElement("span")); }
+    p.lastChild.innerHTML = `<b></b>`; p.querySelector("b").textContent = `assets/images/${it.name}`;
+    const drop = F("drop").checked && items.indexOf(it) === hero && !dropped;
+    if (drop) dropped = true;
+    if (drop) p.lastChild.append(" · hero, shown at the top of the page, not in the text");
+    p.dataset.md = drop ? "" : `![${p.dataset.alt.replace(/[\[\]]/g,"")}](/assets/images/${it.name})`;
+  });
+
+  let body = td.turndown(ed.innerHTML).replace(/ /g," ").replace(/[ \t]+$/gm,"").replace(/\n{3,}/g,"\n\n").trim();
+  body = body ? body + "\n" : "";
+  const tags = [...new Set(F("tags").value.split(",").map(tagSlug).filter(Boolean))];
+  const fm = ["---","layout: article",`title: ${q(title)}`,`date: ${F("date").value.trim()}`,`categories: ${cat}`,
+    `permalink: ${F("permalink").value.trim()}`,`canonical_url: ${F("canonical_url").value.trim()}`,
+    `featured: ${F("featured").checked}`,`summary: ${q(F("summary").value.replace(/\s+/g," ").trim())}`];
+  fm.push(tags.length ? "tags:\n" + tags.map(t => /^[a-z0-9][a-z0-9._/-]*$/.test(t) ? `  - ${t}` : `  - ${q(t)}`).join("\n") : "tags: []");
+  if (hero >= 0) { fm.push(`image: /assets/images/${items[hero].name}`); fm.push(`image_alt: ${q(F("image_alt").value.replace(/\s+/g," ").trim())}`); }
+  if (F("medium_url").value.trim()) fm.push(`medium_url: ${F("medium_url").value.trim()}`);
+  fm.push("---");
+  const doc = fm.join("\n") + "\n\n" + body;
+  $("#out").textContent = doc;
+  $("#path").textContent = `articles/${cat}/${slug || "…"}/index.md`;
+
+  renderAttachments(hero);
+  lint({title, cat, slug, tags, hero, body});
+  save();
+}
+
+function renderAttachments(hero){
+  const ul = $("#att"); ul.innerHTML = "";
+  if (!items.length) { ul.innerHTML = `<li style="display:block;color:var(--mute);font-size:13px">No images yet.</li>`; return; }
+  items.forEach((it, i) => {
+    const li = document.createElement("li"); if (i === hero) li.className = "hero";
+    li.innerHTML = `<img alt=""><div><code></code><div class="src"></div></div><div class="acts"></div>`;
+    li.querySelector("img").src = it.src;
+    li.querySelector("code").textContent = `assets/images/${it.name}`;
+    li.querySelector(".src").textContent = (i === hero ? "Hero · " : "") + (it.file ? `from ${it.file.name}` : "from the pasted article") + (it.inText ? "" : " · not in the text");
+    const acts = li.querySelector(".acts");
+    const btn = (label, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = "small"; b.textContent = label; b.onclick = fn; acts.append(b); };
+    if (i !== hero) btn("Make hero", () => { heroKey = it.src; render(); });
+    if (!it.inText) btn("Insert", () => insertImage(it.src));
+    btn("Download", () => downloadImage(it));
+    if (it.file) btn("Remove", () => { ed.querySelectorAll(".ph").forEach(p => { if (p.dataset.src === it.src) p.remove(); }); files = files.filter(x => x.url !== it.src); URL.revokeObjectURL(it.src); render(); });
+    ul.append(li);
+  });
+  const li = document.createElement("li"); li.style.display = "flex"; li.style.gap = "8px"; li.style.flexWrap = "wrap";
+  li.innerHTML = `<button type="button" class="small" id="dlall">Download all images</button><button type="button" class="small" id="nohero">No hero image</button><a class="btn small" target="_blank" rel="noopener" href="https://github.com/${REPO}/upload/${BRANCH}/assets/images">Upload to assets/images on GitHub</a>`;
+  ul.append(li);
+  $("#dlall").onclick = async () => { for (const it of items) { await downloadImage(it); await new Promise(r => setTimeout(r, 400)); } };
+  $("#nohero").onclick = () => { heroKey = ""; render(); };
+}
+
+let savedRange = null;
+document.addEventListener("selectionchange", () => { const s = getSelection(); if (s.rangeCount && ed.contains(s.anchorNode)) savedRange = s.getRangeAt(0).cloneRange(); });
+function insertImage(src){
+  const ph = makePh(src, "");
+  if (savedRange && ed.contains(savedRange.startContainer)) {
+    let block = savedRange.startContainer; while (block.parentNode !== ed && block.parentNode) block = block.parentNode;
+    block.parentNode === ed ? block.after(ph) : ed.append(ph);
+  } else ed.append(ph);
+  render();
+}
+
+function saveBlob(blob, name){ const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+async function downloadImage(it){
+  if (it.file) return saveBlob(it.file, it.name);
+  try { const r = await fetch(it.src, {mode: "cors"}); if (!r.ok) throw 0; const blob = await r.blob();
+    const name = it.name.replace(/\.[a-z]+$/, EXT[blob.type] || it.name.match(/\.[a-z]+$/)[0]); saveBlob(blob, name);
+    if (name !== it.name) toast(`Saved as ${name}: the file type differs, update the link if needed`);
+  } catch { window.open(it.src, "_blank", "noopener"); toast(`Medium blocked the download. Save the opened image as ${it.name}`); }
+}
+
+/* ---------- lint ---------- */
+let exists = {key: "", state: "unknown"};
+let existTimer;
+function checkExists(path){
+  if (exists.key === path) return;
+  exists = {key: path, state: "checking"};
+  clearTimeout(existTimer);
+  existTimer = setTimeout(async () => {
+    try { const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${path}?ref=${BRANCH}`);
+      if (exists.key !== path) return;
+      exists.state = r.status === 200 ? "yes" : r.status === 404 ? "no" : "unknown";
+    } catch { exists.state = "unknown"; }
+    render();
+  }, 700);
+}
+function lint({title, cat, slug, tags, hero, body}){
+  const E = [], W = [];
+  if (!ed.textContent.trim()) E.push("The article is empty.");
+  if (!title) E.push("Title is empty.");
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) E.push("Slug: lowercase letters, numbers and single hyphens only.");
+  const date = F("date").value.trim();
+  if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} [+-]\d{4}$/.test(date) || isNaN(Date.parse(date.replace(" ", "T").replace(/ ([+-]\d\d)(\d\d)$/, "$1:$2")))) E.push("Date must be a real date like 2026-06-02 09:00:00 +0700.");
+  if (!F("summary").value.trim()) E.push("Summary is empty.");
+  if (!tags.length) E.push("Add at least one tag.");
+  if (F("permalink").value.trim() !== `/${cat}/${slug}/`) E.push(`permalink must be /${cat}/${slug}/`);
+  const cu = F("canonical_url").value.trim();
+  if (cu.startsWith(SITE) ? cu !== `${SITE}/${cat}/${slug}/` : !/^https?:\/\/\S+$/.test(cu)) E.push(`canonical_url must be ${SITE}/${cat}/${slug}/ or the original article's URL.`);
+  if (hero >= 0 && !F("image_alt").value.trim()) E.push("Describe the hero image (image_alt).");
+  if (/^# /m.test(body)) E.push("The text has a # H1 heading. The page already shows the title as H1: use ## instead.");
+  if (F("medium_url").value.trim() && !/^https?:\/\/\S+$/.test(F("medium_url").value.trim())) E.push("Medium URL must start with https://");
+  items.forEach(it => { if (!/^[a-z0-9-]+\.[a-z0-9]+$/.test(it.name)) E.push(`Image name ${it.name} must be lowercase letters, numbers and hyphens.`); });
+  if (slug && /^[a-z0-9-]+$/.test(slug)) {
+    checkExists(`articles/${cat}/${slug}/index.md`);
+    if (exists.state === "yes") E.push(`articles/${cat}/${slug}/index.md already exists on GitHub. Change the slug or edit that article instead.`);
+  }
+
+  let last = 1;
+  for (const m of body.matchAll(/^(#{2,6}) /gm)) { const lvl = m[1].length; if (lvl > last + 1 && last >= 2) W.push(`Heading jumps from ${"#".repeat(last)} to ${"#".repeat(lvl)}.`); last = lvl; }
+  if ((body.match(/^#{2,6} /gm)||[]).length === 0 && body.length > 3000) W.push("Long article with no ## headings.");
+  if (/!\[\]\(/.test(body)) W.push("An image in the text has no description (alt text).");
+  if (/\]\(\s*\)/.test(body)) W.push("A link has no address.");
+  if (/member-only story|min read|press enter or click|recommended from medium|written by/i.test(body)) W.push("Medium leftovers in the text (read time, banners or footer). Delete them.");
+  if (/medium\.com\/[^)\s]*source=/.test(body)) W.push("A Medium tracking link (?source=…) is still in the text.");
+  if (title.length > 90) W.push(`Title is long (${title.length} characters).`);
+  const sl = F("summary").value.trim().length; if (sl > 220) W.push(`Summary is long (${sl} characters). One or two sentences reads best.`);
+  if (!cat || !CATS.includes(cat)) E.push("Pick a category.");
+  if (F("featured").checked) W.push("Featured: the homepage shows 3 featured articles at most. Unfeature an older one if needed.");
+  if (exists.state === "checking") W.push("Checking GitHub for an existing article…");
+  if (items.some(it => !it.file) ) W.push("Images from Medium must be saved into assets/images with the names shown (Download, or Upload on GitHub).");
+
+  $("#lint").innerHTML = [...E.map(x => `<li class="e"><b>Error</b>${esc(x)}</li>`), ...W.map(x => `<li class="w"><b>Warning</b>${esc(x)}</li>`)].join("")
+    || `<li class="ok"><b>OK</b>Follows HOW-TO-POST.md.</li>`;
+  $("#gh").disabled = E.length > 0;
+  $("#dl").disabled = E.length > 0;
+}
+
+/* ---------- paste and drop ---------- */
+ed.addEventListener("paste", e => {
+  const imgs = [...e.clipboardData.files].filter(x => x.type.startsWith("image/"));
+  const html = e.clipboardData.getData("text/html"), text = e.clipboardData.getData("text/plain");
+  if (imgs.length && !html) { e.preventDefault(); addFiles(imgs, true); return; }
+  if (!html && !text) return;
+  e.preventDefault();
+  const src = html || text.split(/\n+/).filter(s => s.trim()).map(s => `<p>${esc(s)}</p>`).join("");
+  const {html: out, meta} = clean(src);
+  if (!ed.textContent.trim() && !ed.querySelector(".ph")) ed.innerHTML = toPlaceholders(out);
+  else document.execCommand("insertHTML", false, toPlaceholders(out));
+  if (meta.title && !F("title").value) F("title").value = meta.title;
+  if (!F("summary").value) { const first = [...ed.querySelectorAll("p")].find(x => txt(x)); F("summary").value = meta.subtitle || (first ? txt(first) : ""); }
+  if (meta.tags.length && !F("tags").value) F("tags").value = [...new Set(meta.tags.map(tagSlug))].join(", ");
+  if (meta.date && F("date").value === initialDate) F("date").value = `${meta.date} 09:00:00 +0700`;
+  render(); toast(html ? "Pasted and cleaned" : "Pasted");
+});
+function addFiles(list, insert){
+  for (const file of list) { if (!file.type.startsWith("image/")) continue; const url = URL.createObjectURL(file); files.push({file, url}); if (insert) insertImage(url); }
+  render();
+}
+$("#files").onchange = e => { addFiles(e.target.files, false); e.target.value = ""; };
+const dz = $("#dropzone");
+["dragenter","dragover"].forEach(t => dz.addEventListener(t, e => { e.preventDefault(); dz.classList.add("over"); }));
+["dragleave","drop"].forEach(t => dz.addEventListener(t, e => { e.preventDefault(); dz.classList.remove("over"); }));
+dz.addEventListener("drop", e => addFiles(e.dataTransfer.files, false));
+ed.addEventListener("drop", e => { const fl = [...e.dataTransfer.files]; if (fl.length) { e.preventDefault(); addFiles(fl, true); } });
+
+/* ---------- output ---------- */
+function toast(m){ const el = $("#toast"); el.textContent = m; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 2600); }
+$("#copy").onclick = async () => {
+  try { await navigator.clipboard.writeText($("#out").textContent); toast("index.md copied"); }
+  catch { const r = document.createRange(); r.selectNodeContents($("#out")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); toast("Press Ctrl+C to copy"); }
+};
+$("#dl").onclick = () => saveBlob(new Blob([$("#out").textContent], {type: "text/markdown;charset=utf-8"}), "index.md");
+$("#gh").onclick = () => {
+  const path = $("#path").textContent, value = $("#out").textContent;
+  const url = `https://github.com/${REPO}/new/${BRANCH}?filename=${encodeURIComponent(path)}&value=${encodeURIComponent(value)}`;
+  if (url.length > 60000) { navigator.clipboard?.writeText(value).catch(() => {}); window.open(`https://github.com/${REPO}/new/${BRANCH}?filename=${encodeURIComponent(path)}`, "_blank", "noopener"); toast("Too long for a link: the file is copied, paste it into GitHub"); return; }
+  window.open(url, "_blank", "noopener");
+};
+
+/* ---------- wiring ---------- */
+let initialDate = nowDate();
+F("category").innerHTML = CATS.map(c => `<option>${c}</option>`).join("");
+f.addEventListener("submit", e => e.preventDefault());
+f.addEventListener("input", e => {
+  if (e.target.name === "slug") touched.slug = true;
+  if (e.target.name === "permalink" || e.target.name === "canonical_url") touched.urls = true;
+  render();
+});
+f.addEventListener("change", render);
+let t; ed.addEventListener("input", () => { clearTimeout(t); t = setTimeout(render, 250); });
+$("#clear").onclick = () => {
+  const c = $("#clear");
+  if (c.dataset.arm !== "1") { c.dataset.arm = "1"; c.textContent = "Click again to clear"; setTimeout(() => { c.dataset.arm = ""; c.textContent = "Start over"; }, 2500); return; }
+  c.dataset.arm = ""; c.textContent = "Start over";
+  ed.innerHTML = ""; f.reset(); files.forEach(x => URL.revokeObjectURL(x.url)); files = []; heroKey = null;
+  touched = {slug:false, urls:false}; initialDate = nowDate(); F("date").value = initialDate; F("drop").checked = true; render();
+};
+
+/* ---------- remember the draft in this browser (attachments can't be kept) ---------- */
+const KEY = "wd-editor-draft-v1";
+function save(){ try {
+  const d = document.createElement("div"); d.innerHTML = ed.innerHTML;
+  d.querySelectorAll(".ph").forEach(p => { if (p.dataset.src.startsWith("blob:")) p.remove(); else p.innerHTML = ""; });
+  localStorage.setItem(KEY, JSON.stringify({html: d.innerHTML, form: Object.fromEntries([...f.elements].filter(x => x.name).map(x => [x.name, x.type === "checkbox" ? x.checked : x.value])), touched}));
+} catch {} }
+try { const d = JSON.parse(localStorage.getItem(KEY) || "null");
+  if (d) { ed.innerHTML = d.html || ""; touched = d.touched || touched;
+    for (const [k, v] of Object.entries(d.form || {})) { const x = F(k); if (!x) continue; if (x.type === "checkbox") x.checked = v; else x.value = v; } }
+} catch {}
+if (!F("date").value) F("date").value = initialDate;
+render();
+}
+</script>
+</body>
+</html>
+{% endraw %}
