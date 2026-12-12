@@ -14,62 +14,62 @@ layout: default
   {% endif %}
 {% endif %}
 
-<article class="article-page">
-  <section class="hero article-hero-section" aria-labelledby="article-title">
-    <div class="hero-copy">
-      <p class="eyebrow">Working-Draft.org</p>
+{% assign reading_words = content | strip_html | number_of_words %}
+{% assign reading_minutes = reading_words | divided_by: 220 | at_least: 1 %}
+{% assign article_category = page.categories | first | default: page.categories %}
 
-      <h1 id="article-title">{{ page.title }}</h1>
+<article class="article-page reader">
+  <header class="reader-header" aria-labelledby="article-title">
+    {% if article_category %}
+      <p class="reader-kicker">{{ article_category }}</p>
+    {% endif %}
 
+    <h1 id="article-title">{{ page.title }}</h1>
+
+    {% if page.summary %}
+      <p class="reader-subtitle">{{ page.summary }}</p>
+    {% endif %}
+
+    <p class="reader-byline">
+      <a href="{{ '/arttu/' | relative_url }}">Arttu Pitou At</a>
       {% if page.date %}
-        <p class="byline">
-          <time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%Y-%m-%d" }}</time>
-        </p>
+        <span aria-hidden="true">·</span>
+        <time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%-d %b %Y" }}</time>
       {% endif %}
+      <span aria-hidden="true">·</span>
+      <span>{{ reading_minutes }} min read</span>
+    </p>
+  </header>
 
-      {% if page.summary %}
-        <p class="intro-copy">{{ page.summary }}</p>
+  {% if article_image_src %}
+    <figure class="reader-hero">
+      <img src="{{ article_image_src }}" alt="{{ page.image_alt | default: page.title | escape }}">
+      {% if page.image_caption %}
+        <figcaption>{{ page.image_caption }}</figcaption>
       {% endif %}
+    </figure>
+  {% endif %}
 
-      {% if page.tags %}
-        <div class="tag-list article-tag-list" aria-label="Article tags">
-          {% for tag in page.tags %}
-            <span>{{ tag }}</span>
-          {% endfor %}
-        </div>
-      {% endif %}
+  <div class="article-content reader-body">
+    {% include companion-media.html %}
 
-      <div class="hero-actions">
-        <a href="{{ '/' | relative_url }}#articles">All articles</a>
-        <a href="{{ '/' | relative_url }}">Home</a>
-      </div>
-    </div>
+    {{ content }}
 
-    {% if article_image_src %}
-      <div class="hero-art article-hero-art">
-        <figure>
-          <img class="article-hero-image" src="{{ article_image_src }}" alt="{{ page.image_alt | default: page.title | escape }}">
-          {% if page.image_caption %}
-            <figcaption>{{ page.image_caption }}</figcaption>
-          {% endif %}
-        </figure>
+    {% if page.tags %}
+      <div class="tag-list reader-tags" aria-label="Article tags">
+        {% for tag in page.tags %}
+          <span>{{ tag }}</span>
+        {% endfor %}
       </div>
     {% endif %}
-  </section>
 
-  <section class="section article-content-section">
-    <div class="article-content">
-      {% include companion-media.html %}
-      
-      {{ content }}
+    {% include license-card.html %}
 
-      {% include license-card.html %}
-
-      <footer class="article-edit-footer">
-        <a href="https://github.com/R2Pitou/R2Pitou/edit/main/{{ page.path }}">
-          Edit this article in GitHub
-        </a>
-      </footer>
-    </div>
-  </section>
+    <footer class="article-edit-footer reader-footer">
+      <a href="{{ '/' | relative_url }}#articles">All articles</a>
+      <a href="https://github.com/R2Pitou/R2Pitou/edit/main/{{ page.path }}">
+        Edit this article in GitHub
+      </a>
+    </footer>
+  </div>
 </article>

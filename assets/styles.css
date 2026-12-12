@@ -772,6 +772,195 @@ h2 {
   font-size: 0.9em;
 }
 
+/* Reader: the article layout. One calm column, the way Substack and
+   A Mess of a Witch do it. Fonts stay Kdam Thmor Pro + Kantumruy Pro
+   (Finnish, Khmer and English without substitution). */
+
+.reader {
+  --reader-measure: 40rem;
+  --reader-text: #ece5e8;
+  --reader-soft: #b9adb3;
+  --reader-line: rgba(236, 153, 185, 0.18);
+}
+
+.reader-header {
+  max-width: var(--reader-measure);
+  margin: clamp(1.5rem, 5vw, 3.5rem) auto 0;
+}
+
+.reader-kicker {
+  margin: 0 0 1rem;
+  color: var(--pink);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.reader-header h1 {
+  max-width: none;
+  margin: 0;
+  font-size: clamp(2.2rem, 5.2vw, 3.5rem);
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+.reader-subtitle {
+  margin: 1rem 0 0;
+  color: var(--reader-soft);
+  font-size: clamp(1.15rem, 2.2vw, 1.35rem);
+  font-weight: 300;
+  line-height: 1.45;
+}
+
+.reader-byline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1.5rem 0 0;
+  padding: 0.85rem 0;
+  border-block: 1px solid var(--reader-line);
+  color: var(--reader-soft);
+  font-size: 0.92rem;
+  font-weight: 400;
+}
+
+.reader-byline a {
+  color: var(--pink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* The hero is a picture, not a stamp: wider than the text, its own shape */
+.reader-hero {
+  max-width: min(100%, 960px);
+  margin: clamp(1.75rem, 4vw, 2.75rem) auto 0;
+}
+
+.reader-hero img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: min(78vh, 760px);
+  margin: 0 auto;
+  border-radius: 8px;
+}
+
+.reader-hero figcaption,
+.reader-body figcaption {
+  max-width: var(--reader-measure);
+  margin: 0.7rem auto 0;
+  color: var(--reader-soft);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.article-content.reader-body {
+  max-width: var(--reader-measure);
+  margin: clamp(2rem, 5vw, 3rem) auto 0;
+  color: var(--reader-text);
+  font-size: clamp(1.08rem, 1.6vw, 1.2rem);
+  font-weight: 400;
+  line-height: 1.72;
+}
+
+.reader-body > * + * {
+  margin-top: 1.4em;
+}
+
+.reader-body p {
+  margin-bottom: 0;
+}
+
+.reader-body h2,
+.reader-body h3 {
+  margin-top: 2.4em;
+  margin-bottom: 0;
+  border: 0;
+  padding: 0;
+  font-family: "Kdam Thmor Pro", "Noto Sans Khmer", sans-serif;
+  font-weight: 400;
+  line-height: 1.15;
+}
+
+.reader-body h2 {
+  font-size: clamp(1.6rem, 3vw, 2rem);
+}
+
+.reader-body h3 {
+  font-size: clamp(1.3rem, 2.4vw, 1.55rem);
+}
+
+.reader-body h2 + *,
+.reader-body h3 + * {
+  margin-top: 0.75em;
+}
+
+.reader-body strong {
+  color: var(--white);
+  font-weight: 600;
+}
+
+/* Kantumruy Pro has no italic, so long quotes stay upright */
+.reader-body blockquote {
+  margin: 1.75em 0;
+  border: 0;
+  border-left: 3px solid var(--pink);
+  border-radius: 0;
+  padding: 0.1em 0 0.1em 1.25em;
+  background: none;
+  color: var(--reader-soft);
+  font-style: normal;
+}
+
+.reader-body blockquote > * + * {
+  margin-top: 1em;
+}
+
+.reader-body img {
+  margin: 0 auto;
+  border: 0;
+  border-radius: 6px;
+}
+
+.reader-body p:has(> img:only-child) + p > em:only-child {
+  display: block;
+  color: var(--reader-soft);
+  font-size: 0.9rem;
+  font-style: normal;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.reader-body p:has(> img:only-child) + p:has(> em:only-child) {
+  margin-top: 0.7rem;
+}
+
+.reader-body hr {
+  margin: 2.5em auto;
+  border: 0;
+  text-align: center;
+}
+
+.reader-body hr::before {
+  content: "· · ·";
+  color: var(--pink);
+  letter-spacing: 0.6em;
+}
+
+.reader-tags {
+  margin-top: 3rem;
+}
+
+.reader-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
 /* Reusable technical classes to replace inline styles */
 .technical-panel-grid {
   display: grid;
