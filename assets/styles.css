@@ -776,52 +776,59 @@ h2 {
    A Mess of a Witch do it. Fonts stay Kdam Thmor Pro + Kantumruy Pro
    (Finnish, Khmer and English without substitution). */
 
-/* Reader palette: the colours Arttu named for meodai/color-names */
+/* Reader palette: mirrors A Mess of a Witch (messywitch.bhs-media.cc) */
 .reader {
-  --alien-conspiracy-pink: #f0a3bc;
-  --teal-beak: #006767;
-  --thistleberry-green: #bfd8bf;
-  --berlin-pink: #ff6989;
-  --reader-bg: #0e2826;
+  --witch-bg: #241526;
+  --witch-panel: #312333;
+  --witch-accent: #d8c39e;
+  --witch-accent-dark: #d1b88c;
   --reader-measure: 40rem;
-  --reader-text: #f2ece6;
-  --reader-soft: var(--thistleberry-green);
-  --reader-line: rgba(0, 103, 103, 0.75);
+  --reader-text: #f3ece0;
+  --reader-soft: #bab5ba;
+  --reader-line: rgba(216, 195, 158, 0.22);
 }
 
 body:has(.reader) {
-  background: #0e2826;
-  --pink: #f0a3bc;
+  background: #241526;
+  color: #f3ece0;
+  --pink: #d8c39e;
+  --muted: #bab5ba;
 }
 
 body:has(.reader) .site-header {
-  border-bottom-color: rgba(0, 103, 103, 0.6);
+  border-bottom-color: rgba(216, 195, 158, 0.22);
+}
+
+body:has(.reader) nav a,
+body:has(.reader) .nav-dropdown > summary {
+  border-color: rgba(216, 195, 158, 0.35);
+  background: #312333;
 }
 
 .reader-kicker,
 .reader-byline a,
 .reader-body a,
 .reader-footer a {
-  color: var(--alien-conspiracy-pink);
+  color: var(--witch-accent);
 }
 
 .reader-body a:hover,
 .reader-byline a:hover,
 .reader-footer a:hover {
-  color: var(--berlin-pink);
+  color: var(--reader-text);
 }
 
 .reader-header h1,
 .reader-body h2,
 .reader-body h3,
 .reader-body strong {
-  color: #fbf7f3;
+  color: var(--reader-text);
 }
 
 .reader-tags span {
-  border-color: var(--teal-beak);
-  background: rgba(0, 103, 103, 0.18);
-  color: var(--thistleberry-green);
+  border-color: var(--reader-line);
+  background: var(--witch-panel);
+  color: var(--witch-accent);
 }
 
 .reader-footer {
@@ -829,18 +836,19 @@ body:has(.reader) .site-header {
 }
 
 .reader-body code {
-  border-color: rgba(0, 103, 103, 0.6);
-  background: rgba(0, 103, 103, 0.22);
+  border-color: var(--reader-line);
+  background: var(--witch-panel);
 }
 
 .reader-body pre {
-  border-color: rgba(0, 103, 103, 0.6);
-  background: #12312e;
+  border-color: var(--reader-line);
+  background: var(--witch-panel);
 }
 
 .reader .license-card {
   border-color: var(--reader-line);
-  background: rgba(0, 103, 103, 0.12);
+  border-left-color: var(--witch-accent);
+  background: var(--witch-panel);
 }
 
 .reader-header {
@@ -967,7 +975,7 @@ body:has(.reader) .site-header {
 .reader-body blockquote {
   margin: 1.75em 0;
   border: 0;
-  border-left: 3px solid var(--berlin-pink);
+  border-left: 3px solid var(--witch-accent);
   border-radius: 0;
   padding: 0.1em 0 0.1em 1.25em;
   background: none;
