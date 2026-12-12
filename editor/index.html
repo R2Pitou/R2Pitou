@@ -390,6 +390,8 @@ function toPlaceholders(html){
 
 /* ---------- markdown ---------- */
 const td = new TurndownService({headingStyle:"atx", codeBlockStyle:"fenced", bulletListMarker:"-", emDelimiter:"*", strongDelimiter:"**", hr:"---"});
+// Jekyll's kramdown reads " | " as a table row, so a title like "Music | The Guardian" must be escaped
+{ const esc = td.escape.bind(td); td.escape = s => esc(s).replace(/\|/g, "\\|"); }
 td.addRule("ph", {filter: n => n.classList && n.classList.contains("ph"), replacement: (c, n) => n.dataset.md ? `\n\n${n.dataset.md}\n\n` : ""});
 td.addRule("figcaption", {filter: "figcaption", replacement: (c, n) => c.trim() && !n.dataset.drop ? `\n\n*${c.trim()}*\n\n` : ""});
 td.addRule("figure", {filter: "figure", replacement: c => `\n\n${c.trim()}\n\n`});
@@ -425,7 +427,7 @@ function render(){
   let n = 0;
   items.forEach((it, i) => { it.name = `${slug || "slug"}-${i === hero ? "hero" : pad(++n)}${it.file ? (EXT[it.file.type] || ".png") : extOf(it.src)}`; });
 
-  let dropped = false;
+  let dropped = false, heroCaption = "";
   phs.forEach(p => {
     const it = items.find(x => x.src === p.dataset.src);
     if (!p.querySelector("img")) { const im = document.createElement("img"); im.src = p.dataset.src; im.alt = ""; p.prepend(im, document.createElement("span")); }
@@ -435,7 +437,7 @@ function render(){
     if (drop) p.lastChild.append(" · hero, shown at the top of the page, not in the text");
     // the hero's caption goes with it, or it would sit alone at the top of the text
     const cap = p.closest("figure")?.querySelector("figcaption");
-    if (cap) { if (drop) cap.dataset.drop = "1"; else delete cap.dataset.drop; }
+    if (cap) { if (drop) { cap.dataset.drop = "1"; heroCaption = txt(cap); } else delete cap.dataset.drop; }
     p.dataset.md = drop ? "" : `![${p.dataset.alt.replace(/[\[\]]/g,"")}](/assets/images/${it.name})`;
   });
 
@@ -446,7 +448,7 @@ function render(){
     `permalink: ${F("permalink").value.trim()}`,`canonical_url: ${F("canonical_url").value.trim()}`,
     `featured: ${F("featured").checked}`,`summary: ${q(F("summary").value.replace(/\s+/g," ").trim())}`];
   fm.push(tags.length ? "tags:\n" + tags.map(t => /^[a-z0-9][a-z0-9._/-]*$/.test(t) ? `  - ${t}` : `  - ${q(t)}`).join("\n") : "tags: []");
-  if (hero >= 0) { fm.push(`image: /assets/images/${items[hero].name}`); fm.push(`image_alt: ${q(F("image_alt").value.replace(/\s+/g," ").trim())}`); }
+  if (hero >= 0) { fm.push(`image: /assets/images/${items[hero].name}`); fm.push(`image_alt: ${q(F("image_alt").value.replace(/\s+/g," ").trim())}`); if (heroCaption) fm.push(`image_caption: ${q(heroCaption)}`); }
   if (F("medium_url").value.trim()) fm.push(`medium_url: ${F("medium_url").value.trim()}`);
   fm.push("---");
   const doc = fm.join("\n") + "\n\n" + body;
