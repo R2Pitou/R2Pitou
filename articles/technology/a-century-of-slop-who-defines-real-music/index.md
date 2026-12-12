@@ -20,7 +20,7 @@ medium_url: https://medium.com/educreation/sounding-the-alarm-27d2bfa83b36
 
 Throughout times, whether it’s phonographs, “canned music”, electric guitars, synthesizers, Auto-Tune or “in the style of Nick Cave”, new technologies have been branded as soulless, fake, or destructive. By viewing today’s *professional* backlash against AI-generated music through the lens of the last *100 — ish* years, we can ask a sharper question: is AI truly a rupture, or just the same chorus repeating again and again?
 
-[Is AI Ruining Music? | Dustin Ballard | TED](https://www.youtube.com/watch?v=ZZ0BOEOtD2U)
+[Is AI Ruining Music? \| Dustin Ballard \| TED](https://www.youtube.com/watch?v=ZZ0BOEOtD2U)
 
 *I got the idea to write this piece from Dustin Ballard’s excellent Ted Talk and my personal frustrations watching professional musicians like [Benn Jordan](https://www.youtube.com/watch?v=xMYm2d9bmEA) sowing derogatory sweeping statements about creators like myself.*
 
@@ -102,11 +102,11 @@ I hope every modern critic understands that AI doesn’t sing of love. It makes 
 
 ## If you wish to delve deeper, this essay was a fantastic read:
 
-[What drum machines can teach us about artificial intelligence | Aeon Essays](https://aeon.co/essays/what-drum-machines-can-teach-us-about-artificial-intelligence)
+[What drum machines can teach us about artificial intelligence \| Aeon Essays](https://aeon.co/essays/what-drum-machines-can-teach-us-about-artificial-intelligence)
 
 Finally, knowing that every major shift in modern music over the last hundred years has been met with outrage most often by those in the music business, do you think AI is *truly* the breaking point, or is Nick Cave just the latest *boy who cried slop*?
 
-*At Pitou |* ៙ATP2៚ | “The Slopmelier”
+*At Pitou \|* ៙ATP2៚ \| “The Slopmelier”
 
 Lyricist, Noise maker, Charity thespian
 
@@ -126,13 +126,13 @@ John Philip Sousa (1906) 1 2 ; Joseph N. Weber (1931) 8 ; Frank Sinatra (1957) 1
 
 11 12 13 14 Quote Origin: Rock n Roll: The Most Brutal, Ugly, Degenerate, Vicious Form of Expression — Quote Investigator® [https://quoteinvestigator.com/2012/07/13/rock-degenerate/](https://quoteinvestigator.com/2012/07/13/rock-degenerate/)
 
-15 16 ‘You can try weirder and weirder things’: once-mocked synthesisers enjoy new golden era | Music | The Guardian [https://www.theguardian.com/music/2024/oct/12/synthesisers-musicians-designers-experiment](https://www.theguardian.com/music/2024/oct/12/synthesisers-musicians-designers-experiment)
+15 16 ‘You can try weirder and weirder things’: once-mocked synthesisers enjoy new golden era \| Music \| The Guardian [https://www.theguardian.com/music/2024/oct/12/synthesisers-musicians-designers-experiment](https://www.theguardian.com/music/2024/oct/12/synthesisers-musicians-designers-experiment)
 
-17 18 19 27 28 29 What drum machines can teach us about artificial intelligence | Aeon Essays [https://aeon.co/essays/what-drum-machines-can-teach-us-about-artificial-intelligence](https://aeon.co/essays/what-drum-machines-can-teach-us-about-artificial-intelligence)
+17 18 19 27 28 29 What drum machines can teach us about artificial intelligence \| Aeon Essays [https://aeon.co/essays/what-drum-machines-can-teach-us-about-artificial-intelligence](https://aeon.co/essays/what-drum-machines-can-teach-us-about-artificial-intelligence)
 
 20 What Do Songwriters Think of A.I. Music? We Asked and They Answered [https://americansongwriter.com/what-do-songwriters-think-of-a-i-music-we-asked-and-they-answered/](https://americansongwriter.com/what-do-songwriters-think-of-a-i-music-we-asked-and-they-answered/)
 
-21 22 Nick Cave says imitation ChatGPT song is ‘a grotesque mockery of what it is to be human’ | The Verge [https://www.theverge.com/2023/1/17/23558572/nick-cave-chatgpt-imitation-lyrics-grotesque-mockery](https://www.theverge.com/2023/1/17/23558572/nick-cave-chatgpt-imitation-lyrics-grotesque-mockery)
+21 22 Nick Cave says imitation ChatGPT song is ‘a grotesque mockery of what it is to be human’ \| The Verge [https://www.theverge.com/2023/1/17/23558572/nick-cave-chatgpt-imitation-lyrics-grotesque-mockery](https://www.theverge.com/2023/1/17/23558572/nick-cave-chatgpt-imitation-lyrics-grotesque-mockery)
 
 23 24 Zuckerberg Calls AI Music ‘Soulless’ — Is He Right Despite Its Technical Potential? [https://www.eweek.com/news/ai-music-soulless-despite-technical-potential/](https://www.eweek.com/news/ai-music-soulless-despite-technical-potential/)
 

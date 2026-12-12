@@ -6,6 +6,7 @@ categories: identity
 permalink: /identity/teachers-story-navigating-lgbtq-identity-in-a-cambodian-classroom/
 canonical_url: https://working-draft.org/identity/teachers-story-navigating-lgbtq-identity-in-a-cambodian-classroom/
 featured: false
+license: cc-by
 summary: "Challenging Management Biases to Become an Openly Gay Teacher"
 tags:
   - lgbtq
@@ -15,6 +16,7 @@ tags:
   - management-and-leadership
 image: /assets/images/teachers-story-navigating-lgbtq-identity-in-a-cambodian-classroom-hero.png
 image_alt: "A wedding photo of two men holding each other on a banana plantation, wearing white trousers and bright magenta wedding shirts traditional in Cambodia."
+image_caption: "Our Wedding Photo. A kind reminder to everyone that magenta doesn’t photograph well."
 ---
 
 My journey of self-disclosure as a gay man in an international school in Cambodia began with a deep breath and a step into the management’s office. After months of sidestepping questions about LGBTQ+ matters from my fifth-grade students, I decided it was time to seek permission to be open about who I am — a happily married gay man.
@@ -41,7 +43,7 @@ In their mind, they must have thought that the response was balanced and reasona
 >
 > Management member
 
-My knee-jerk reaction was rage. I had barely had my first cup of coffee while typing furiously a scathing reply telling them off about being ignorant and stupid. A reply in a style that would have been completely counterproductive, making the person feel attacked. Thankfully I took a 10 minute break from the computer and reflected on my first draft. Maybe I could take a more informative tone rather than blow up and end up looking like some of the woke cancel-culture people on Youtube that completely disregard facts over feelings.
+My knee-jerk reaction was rage. I had barely had my first cup of coffee while typing furiously a scathing reply telling them off about being ignorant and stupid. A reply in a style that would have been completely counterproductive, making the person feel attacked. Thankfully I took a 10 minute break from the computer and reflected on my first draft. *Maybe I could take a more informative tone rather than blow up and end up looking like some of the woke cancel-culture people on Youtube that completely disregard facts over feelings.*
 
 So, I scrapped my first draft, put on my best essay-writing hat, and replied thus:
 
@@ -71,25 +73,25 @@ So, I scrapped my first draft, put on my best essay-writing hat, and replied thu
 
 Sources and more reading:
 
-[All the little things | Panti | TEDxDublin](https://www.youtube.com/watch?v=hIhsv18lrqY)
+[All the little things \| Panti \| TEDxDublin](https://www.youtube.com/watch?v=hIhsv18lrqY)
 
 [https://www.thetrevorproject.org/resources/article/facts-about-lgbtq-youth-suicide/](https://www.thetrevorproject.org/resources/article/facts-about-lgbtq-youth-suicide/)
 
 [https://welcomingschools.org/resources/what-does-gay-mean](https://welcomingschools.org/resources/what-does-gay-mean)
 
-My First Essay at Teacher Training in Medium
+[My First Essay at Teacher Training in Medium](https://r2p2.medium.com/the-importance-of-global-gender-neutral-education-6f8850e35162)
 
-I never received a reply. Only a short passing comment in a conference with the same member referring to my long and angry reply to their email.
+*I never received a reply.* Only a short passing comment in a conference with the same member referring to my long and angry reply to their email.
 
 This experience was a lesson in patience and understanding. It reminded me of the complexities of bridging personal truth with different levels of personal biases and professional guidelines. It was a hard slap in the face, reminding me to bow down to those above me regardless of their current levels of knowledge.
 
 I could have been an example and a safe adult to all students in that school who were questioning their own identities or had family members who had come out to their siblings.
 
-Unfortunately, I stayed in the closet until it was clear that my contract won’t be renewed for the next school year. Needless to say, my coming out was very uneventful, and the kids shrugged it off as: “Yeah, we guessed”.
+[Unfortunately, I stayed in the closet until it was clear that my contract won’t be renewed for the next school year.](https://medium.com/educreation/embracing-ai-cost-me-my-teaching-job-8fbd625bfe9a) Needless to say, my coming out was very uneventful, and the kids shrugged it off as: “Yeah, we guessed”.
 
 ![A rainbow poster saying “you are accepted. You are welcome. You are loved. you matter. You belong. This is a Safe Space.”](/assets/images/teachers-story-navigating-lgbtq-identity-in-a-cambodian-classroom-01.png)
 
-*I had this poster by Heart and mind Teaching on my door the whole year.*
+*I had this poster by [Heart and mind Teaching](https://www.teacherspayteachers.com/Product/Safe-Space-Posters-FREEBIE-6987140) on my door the whole year.*
 
 Since this event, I’ve shown these emails to a couple of good friends, and they have helped me realize that my story is not just mine but belongs to a broader narrative that many educators around the world are a part of. It’s about the ongoing struggle for acceptance and the right to be oneself in educational environments across the globe.
 
