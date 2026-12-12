@@ -1500,6 +1500,19 @@ body:has(.peg) .nav-dropdown > summary {
   margin-right: auto;
 }
 
+.peg-cta h2 {
+  max-width: 24ch;
+}
+
+.peg-punch {
+  margin: 1.5rem auto 0 !important;
+  color: var(--peg-pink);
+  font-family: var(--peg-display);
+  font-size: clamp(2rem, 4.5vw, 3rem);
+  font-style: italic;
+  line-height: 1.1;
+}
+
 .peg-cta .peg-actions {
   justify-content: center;
 }
