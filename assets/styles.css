@@ -776,11 +776,71 @@ h2 {
    A Mess of a Witch do it. Fonts stay Kdam Thmor Pro + Kantumruy Pro
    (Finnish, Khmer and English without substitution). */
 
+/* Reader palette: the colours Arttu named for meodai/color-names */
 .reader {
+  --alien-conspiracy-pink: #f0a3bc;
+  --teal-beak: #006767;
+  --thistleberry-green: #bfd8bf;
+  --berlin-pink: #ff6989;
+  --reader-bg: #0e2826;
   --reader-measure: 40rem;
-  --reader-text: #ece5e8;
-  --reader-soft: #b9adb3;
-  --reader-line: rgba(236, 153, 185, 0.18);
+  --reader-text: #f2ece6;
+  --reader-soft: var(--thistleberry-green);
+  --reader-line: rgba(0, 103, 103, 0.75);
+}
+
+body:has(.reader) {
+  background: #0e2826;
+  --pink: #f0a3bc;
+}
+
+body:has(.reader) .site-header {
+  border-bottom-color: rgba(0, 103, 103, 0.6);
+}
+
+.reader-kicker,
+.reader-byline a,
+.reader-body a,
+.reader-footer a {
+  color: var(--alien-conspiracy-pink);
+}
+
+.reader-body a:hover,
+.reader-byline a:hover,
+.reader-footer a:hover {
+  color: var(--berlin-pink);
+}
+
+.reader-header h1,
+.reader-body h2,
+.reader-body h3,
+.reader-body strong {
+  color: #fbf7f3;
+}
+
+.reader-tags span {
+  border-color: var(--teal-beak);
+  background: rgba(0, 103, 103, 0.18);
+  color: var(--thistleberry-green);
+}
+
+.reader-footer {
+  border-top-color: var(--reader-line);
+}
+
+.reader-body code {
+  border-color: rgba(0, 103, 103, 0.6);
+  background: rgba(0, 103, 103, 0.22);
+}
+
+.reader-body pre {
+  border-color: rgba(0, 103, 103, 0.6);
+  background: #12312e;
+}
+
+.reader .license-card {
+  border-color: var(--reader-line);
+  background: rgba(0, 103, 103, 0.12);
 }
 
 .reader-header {
@@ -907,7 +967,7 @@ h2 {
 .reader-body blockquote {
   margin: 1.75em 0;
   border: 0;
-  border-left: 3px solid var(--pink);
+  border-left: 3px solid var(--berlin-pink);
   border-radius: 0;
   padding: 0.1em 0 0.1em 1.25em;
   background: none;
