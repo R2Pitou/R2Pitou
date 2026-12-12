@@ -7,7 +7,7 @@ permalink: /identity/teachers-story-navigating-lgbtq-identity-in-a-cambodian-cla
 canonical_url: https://working-draft.org/identity/teachers-story-navigating-lgbtq-identity-in-a-cambodian-classroom/
 featured: false
 license: cc-by
-summary: "Challenging Management Biases to Become an Openly Gay Teacher"
+summary: "Challenging Management Biases to Embrace Openness"
 tags:
   - lgbtq
   - education
