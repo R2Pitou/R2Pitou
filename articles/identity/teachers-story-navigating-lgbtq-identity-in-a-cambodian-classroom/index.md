@@ -17,6 +17,7 @@ tags:
 image: /assets/images/teachers-story-navigating-lgbtq-identity-in-a-cambodian-classroom-hero.png
 image_alt: "A wedding photo of two men holding each other on a banana plantation, wearing white trousers and bright magenta wedding shirts traditional in Cambodia."
 image_caption: "Our Wedding Photo. A kind reminder to everyone that magenta doesn’t photograph well."
+medium_url: https://medium.com/educreation/gay-teachers-story-navigating-lgbtq-identity-in-a-cambodian-classroom-9bcdf05d5623
 ---
 
 My journey of self-disclosure as a gay man in an international school in Cambodia began with a deep breath and a step into the management’s office. After months of sidestepping questions about LGBTQ+ matters from my fifth-grade students, I decided it was time to seek permission to be open about who I am — a happily married gay man.
