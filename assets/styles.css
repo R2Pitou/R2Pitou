@@ -1599,6 +1599,27 @@ body:has(.peg) .nav-dropdown > summary {
   cursor: pointer;
 }
 
+.peg-quote {
+  margin: 0;
+  border-left: 3px solid var(--peg-pink);
+  padding: 0.5rem 0 0.5rem 1.5rem;
+}
+
+.peg-quote p {
+  margin: 0;
+  color: var(--peg-pink);
+  font-family: var(--peg-display);
+  font-size: clamp(1.8rem, 3.6vw, 2.6rem);
+  font-style: italic;
+  line-height: 1.15;
+}
+
+.peg-quote footer {
+  margin-top: 1rem;
+  color: var(--peg-soft);
+  font-size: 0.9rem;
+}
+
 .peg-video {
   position: relative;
   display: block;
