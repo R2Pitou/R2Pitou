@@ -391,7 +391,7 @@ function toPlaceholders(html){
 /* ---------- markdown ---------- */
 const td = new TurndownService({headingStyle:"atx", codeBlockStyle:"fenced", bulletListMarker:"-", emDelimiter:"*", strongDelimiter:"**", hr:"---"});
 td.addRule("ph", {filter: n => n.classList && n.classList.contains("ph"), replacement: (c, n) => n.dataset.md ? `\n\n${n.dataset.md}\n\n` : ""});
-td.addRule("figcaption", {filter: "figcaption", replacement: c => c.trim() ? `\n\n*${c.trim()}*\n\n` : ""});
+td.addRule("figcaption", {filter: "figcaption", replacement: (c, n) => c.trim() && !n.dataset.drop ? `\n\n*${c.trim()}*\n\n` : ""});
 td.addRule("figure", {filter: "figure", replacement: c => `\n\n${c.trim()}\n\n`});
 td.addRule("li", {filter: "li", replacement: (c, n, o) => {
   c = c.replace(/^\n+/, "").replace(/\n+$/, "\n").replace(/\n/gm, "\n   ");
@@ -433,6 +433,9 @@ function render(){
     const drop = F("drop").checked && items.indexOf(it) === hero && !dropped;
     if (drop) dropped = true;
     if (drop) p.lastChild.append(" · hero, shown at the top of the page, not in the text");
+    // the hero's caption goes with it, or it would sit alone at the top of the text
+    const cap = p.closest("figure")?.querySelector("figcaption");
+    if (cap) { if (drop) cap.dataset.drop = "1"; else delete cap.dataset.drop; }
     p.dataset.md = drop ? "" : `![${p.dataset.alt.replace(/[\[\]]/g,"")}](/assets/images/${it.name})`;
   });
 
