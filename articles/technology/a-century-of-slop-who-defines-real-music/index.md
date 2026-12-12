@@ -4,7 +4,7 @@ title: "A Century of Slop: Who Defines “Real Music”?"
 date: 2025-09-11 09:00:00 +0700
 categories: technology
 permalink: /technology/a-century-of-slop-who-defines-real-music/
-canonical_url: https://medium.com/educreation/sounding-the-alarm-27d2bfa83b36
+canonical_url: https://working-draft.org/technology/a-century-of-slop-who-defines-real-music/
 featured: false
 summary: "A history of gatekeeping, taste policing and one Nick Cave"
 tags:
