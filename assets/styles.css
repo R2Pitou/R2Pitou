@@ -1599,6 +1599,55 @@ body:has(.peg) .nav-dropdown > summary {
   cursor: pointer;
 }
 
+.peg-video {
+  position: relative;
+  display: block;
+  width: 100%;
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.peg-video img,
+.peg-video-frame {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  box-shadow: 0 30px 60px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--peg-line);
+}
+
+.peg-video-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 50%;
+  padding-left: 0.3rem;
+  background: var(--peg-gold);
+  color: var(--peg-bg);
+  font-size: 1.6rem;
+  transform: translate(-50%, -50%);
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.peg-video:hover .peg-video-play,
+.peg-video:focus-visible .peg-video-play {
+  background: var(--peg-pink);
+  transform: translate(-50%, -50%) scale(1.08);
+}
+
+.peg-video-frame iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
 .peg-reveal {
   opacity: 0;
   transform: translateY(28px);
