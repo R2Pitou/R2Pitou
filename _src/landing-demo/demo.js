@@ -275,10 +275,15 @@ function start() {
     // Camera eases toward the formation's preferred spot, with a little pointer parallax.
     // Back the camera off until the formation's width (w) fits, so narrow screens don't clip it.
     // Formations without w (grid, curtain, noise) are meant to overflow; they just step back a little on portrait screens.
+    // On wide screens the shape also slides toward the side without text, by a share (k) of the visible half-width,
+    // and the fit leaves room for that slide so the shape stays on screen.
     const camLen = Math.hypot(...current.cam);
+    const k = camera.aspect > 1.25 ? Math.abs(side) * 0.3 : 0;
+    const spread = Math.tan((camera.fov * Math.PI) / 360) * camera.aspect; // visible half-width per unit of distance
     const back = current.w
-      ? Math.max(1, (current.w * 0.55) / (Math.tan((camera.fov * Math.PI) / 360) * camera.aspect) / camLen)
+      ? Math.max(1, (current.w * 0.55) / (1 - k) / spread / camLen)
       : camera.aspect < 1 ? 1.6 : 1;
+    const shift = Math.sign(side) * k * spread * camLen * back;
     // Thin the fog by the same amount, or a backed-off camera sees mostly fog.
     scene.fog.density = 0.022 / back;
     tv.set(current.cam[0] * back + (pointerActive ? pointer.x * 1.2 : 0), current.cam[1] + (pointerActive ? pointer.y * 0.8 : 0), current.cam[2] * back);
@@ -288,7 +293,6 @@ function start() {
     camera.position.copy(camPos);
     camera.lookAt(camLook);
 
-    const shift = camera.aspect > 1.25 ? side * 6.5 * (camera.aspect / 1.6) : 0;
     mesh.position.x = still ? shift : mesh.position.x + (shift - mesh.position.x) * 0.04;
 
     if (pointerActive) {
