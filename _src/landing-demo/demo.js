@@ -9,6 +9,7 @@ import {
 const canvas = document.querySelector(".demo-canvas");
 const hud = document.querySelector(".demo-hud");
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let still = reduce; // true when nothing should animate: reduced motion, or the stop button
 const small = Math.min(innerWidth, innerHeight) < 700;
 
 let renderer;
@@ -216,18 +217,26 @@ function start() {
   // ---- Which formation is showing depends on which section is in the middle of the screen.
   let current = F.grid, side = 0.6;
   const sections = document.querySelectorAll("[data-shape]");
-  const io = new IntersectionObserver((entries) => {
+  // Pixel margins, so the trigger band is the middle tenth of the screen in every browser.
+  let io;
+  const watch = () => {
+    io?.disconnect();
+    const m = `-${Math.round(innerHeight * 0.45)}px 0px`;
+    io = new IntersectionObserver(onSection, { rootMargin: m });
+    sections.forEach((s) => io.observe(s));
+  };
+  function onSection(entries) {
     entries.forEach((e) => {
       if (e.isIntersecting && F[e.target.dataset.shape]) {
         current = F[e.target.dataset.shape];
         // Keep the shape on whichever side the text isn't.
         const cl = e.target.classList;
         side = cl.contains("demo-right") ? -1 : cl.contains("demo-centre") ? 0 : cl.contains("demo-hero") ? 0.6 : 1;
-        if (reduce) frame();
+        if (still) frame();
       }
     });
-  }, { rootMargin: "-45% 0px -45% 0px" });
-  sections.forEach((s) => io.observe(s));
+  }
+  watch();
 
   // ---- Pointer: cubes near it get out of the way.
   const pointer = new Vector2(9, 9), ray = new Raycaster(), hit = new Vector3(), plane = new Plane();
@@ -245,9 +254,9 @@ function start() {
     // Narrow screens: back the camera off so the shapes still fit.
     camera.userData.back = w < h ? 1.6 : 1;
     camera.updateProjectionMatrix();
-    if (reduce) frame();
+    if (still) frame();
   }
-  addEventListener("resize", resize);
+  addEventListener("resize", () => { resize(); watch(); });
 
   const dummy = new Object3D(), camPos = new Vector3(0, 30, 40), camLook = new Vector3(), tv = new Vector3();
   const tint = new Color();
@@ -256,19 +265,19 @@ function start() {
   function frame(now = performance.now()) {
     const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
-    if (!reduce) t += dt;
+    if (!still) t += dt;
 
     // Camera eases toward the formation's preferred spot, with a little pointer parallax.
     const back = camera.userData.back || 1;
     tv.set(current.cam[0] * back + (pointerActive ? pointer.x * 1.2 : 0), current.cam[1] + (pointerActive ? pointer.y * 0.8 : 0), current.cam[2] * back);
-    reduce ? camPos.copy(tv) : camPos.lerp(tv, 0.03);
+    still ? camPos.copy(tv) : camPos.lerp(tv, 0.03);
     tv.set(...current.look);
-    reduce ? camLook.copy(tv) : camLook.lerp(tv, 0.04);
+    still ? camLook.copy(tv) : camLook.lerp(tv, 0.04);
     camera.position.copy(camPos);
     camera.lookAt(camLook);
 
     const shift = camera.aspect > 1.25 ? side * 6.5 * (camera.aspect / 1.6) : 0;
-    mesh.position.x = reduce ? shift : mesh.position.x + (shift - mesh.position.x) * 0.04;
+    mesh.position.x = still ? shift : mesh.position.x + (shift - mesh.position.x) * 0.04;
 
     if (pointerActive) {
       ray.setFromCamera(pointer, camera);
@@ -292,7 +301,7 @@ function start() {
           out.ry += (2.4 - d);
         }
       }
-      const a = reduce ? 1 : Math.min(1, speed[i] * dt * 60), j = i * 3;
+      const a = still ? 1 : Math.min(1, speed[i] * dt * 60), j = i * 3;
       pos[j] += (out.x - pos[j]) * a; pos[j + 1] += (out.y - pos[j + 1]) * a; pos[j + 2] += (out.z - pos[j + 2]) * a;
       rot[j] += (out.rx - rot[j]) * a; rot[j + 1] += (out.ry - rot[j + 1]) * a; rot[j + 2] += (out.rz - rot[j + 2]) * a;
       scl[i] += (out.s - scl[i]) * a;
@@ -311,14 +320,32 @@ function start() {
     if (hud) {
       fpsN++; fpsT += dt;
       if (fpsT > 0.5) { fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0;
-        hud.textContent = `${N.toLocaleString("en")} cubes · ${current.label}${reduce ? "" : ` · ${fps} fps`} · purpose: none`;
+        hud.textContent = `${N.toLocaleString("en")} cubes · ${current.label}${still ? "" : ` · ${fps} fps`} · purpose: none`;
       }
     }
-    if (!reduce) requestAnimationFrame(frame);
+    if (!still) requestAnimationFrame(frame);
   }
 
   resize();
   document.documentElement.classList.add("has-demo");
   if (reduce && hud) hud.textContent = `${N.toLocaleString("en")} cubes · holding still, as requested`;
+
+  // A button to stop the cubes, for anyone who finds them distracting. Starts as "stopped" if the OS asks for less motion.
+  const toggle = document.querySelector(".demo-toggle");
+  const label = () => {
+    toggle.textContent = still ? "Start the cubes" : "Stop the cubes";
+    toggle.setAttribute("aria-pressed", String(still));
+  };
+  if (toggle) {
+    toggle.hidden = false;
+    label();
+    toggle.addEventListener("click", () => {
+      still = !still;
+      label();
+      if (hud && still) hud.textContent = `${N.toLocaleString("en")} cubes · stopped`;
+      last = performance.now();
+      frame();
+    });
+  }
   frame();
 }

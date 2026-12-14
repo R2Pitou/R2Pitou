@@ -1609,6 +1609,29 @@ body:has(.demo) .nav-dropdown > summary {
   pointer-events: none;
 }
 
+.demo-toggle {
+  position: fixed;
+  left: 12px;
+  bottom: 10px;
+  z-index: 5;
+  border: 1px solid var(--demo-line);
+  padding: 0.35rem 0.7rem;
+  background: rgba(36, 21, 38, 0.85);
+  color: var(--demo-soft);
+  font: 0.72rem ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  cursor: pointer;
+}
+
+.demo-toggle:hover,
+.demo-toggle:focus-visible {
+  border-color: var(--demo-gold);
+  color: var(--demo-gold);
+}
+
+.demo-toggle[hidden] {
+  display: none;
+}
+
 /* No WebGL: no cubes, so no need for the gaps either. */
 html:not(.has-demo) .demo-panel {
   margin-bottom: 3rem;
