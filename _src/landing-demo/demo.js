@@ -118,7 +118,7 @@ function start() {
       },
     },
     nine: {
-      label: "9 areas, 1 person", cam: [0, 2, 21], look: [0, 0, 0],
+      label: "9 areas, 1 person", w: 19, cam: [0, 2, 21], look: [0, 0, 0],
       at(i, t, o) {
         const g = i % 9, k = Math.floor(i / 9), side = Math.ceil(Math.cbrt(N / 9));
         const lx = (k % side) - side / 2 + 0.5, ly = (Math.floor(k / side) % side) - side / 2 + 0.5, lz = Math.floor(k / side / side) - side / 2 + 0.5;
@@ -130,7 +130,7 @@ function start() {
       },
     },
     sphere: {
-      label: "incident", cam: [0, 3, 22], look: [0, 0, 0],
+      label: "incident", w: 15, cam: [0, 3, 22], look: [0, 0, 0],
       at(i, t, o) {
         const p = fib[i], r = 7;
         o.x = p[0] * r; o.y = p[1] * r; o.z = p[2] * r;
@@ -144,7 +144,7 @@ function start() {
       },
     },
     lattice: {
-      label: "boring, on purpose", cam: [10, 7, 14], look: [0, 0, 0],
+      label: "boring, on purpose", w: 11, cam: [10, 7, 14], look: [0, 0, 0],
       at(i, t, o) {
         if (i >= L * L * L) { o.x = o.y = o.z = 0; o.s = 0; return; }
         o.x = ((i % L) - L / 2 + 0.5) * S; o.y = ((Math.floor(i / L) % L) - L / 2 + 0.5) * S; o.z = (Math.floor(i / L / L) - L / 2 + 0.5) * S;
@@ -153,7 +153,7 @@ function start() {
       },
     },
     seats: {
-      label: "audience", cam: [0, 9, 15], look: [0, 1, -1],
+      label: "audience", w: 22, cam: [0, 9, 15], look: [0, 1, -1],
       at(i, t, o) {
         const p = seats[i];
         o.x = p[0]; o.y = p[1]; o.z = p[2];
@@ -163,7 +163,7 @@ function start() {
       },
     },
     rings: {
-      label: "4 named colours", cam: [0, 2, 24], look: [0, 0, 0],
+      label: "4 named colours", w: 15, cam: [0, 2, 24], look: [0, 0, 0],
       at(i, t, o) {
         const c = colourIndex[i], n = ringCount[c], a = ringSlot[i] * 2.399963, b = ringSlot[i] / n * Math.PI * 2;
         const R = 2.6, r = 0.55;
@@ -190,7 +190,7 @@ function start() {
       },
     },
     screen: {
-      label: "16:9", cam: [0, 0, 31], look: [0, 0, 0],
+      label: "16:9", w: 30, cam: [0, 0, 31], look: [0, 0, 0],
       at(i, t, o) {
         const x = i % SW, y = Math.floor(i / SW);
         o.x = (x - SW / 2 + 0.5) * S * 0.92; o.y = (SH / 2 - y - 0.5) * S * 0.92; o.z = 0;
@@ -214,29 +214,34 @@ function start() {
     },
   };
 
+  F.screen.w = SW * S * 0.92 + 1; // the screen's width depends on how many cubes this device got
+
   // ---- Which formation is showing depends on which section is in the middle of the screen.
   let current = F.grid, side = 0.6;
   const sections = document.querySelectorAll("[data-shape]");
-  // Pixel margins, so the trigger band is the middle tenth of the screen in every browser.
-  let io;
-  const watch = () => {
-    io?.disconnect();
-    const m = `-${Math.round(innerHeight * 0.45)}px 0px`;
-    io = new IntersectionObserver(onSection, { rootMargin: m });
-    sections.forEach((s) => io.observe(s));
-  };
-  function onSection(entries) {
-    entries.forEach((e) => {
-      if (e.isIntersecting && F[e.target.dataset.shape]) {
-        current = F[e.target.dataset.shape];
-        // Keep the shape on whichever side the text isn't.
-        const cl = e.target.classList;
-        side = cl.contains("demo-right") ? -1 : cl.contains("demo-centre") ? 0 : cl.contains("demo-hero") ? 0.6 : 1;
-        if (still) frame();
-      }
+  // The section nearest the middle of the screen wins. Checked on scroll, at most once a frame,
+  // so jumping straight to an anchor or landing between two sections still picks the right one.
+  let queued = false;
+  const pick = () => {
+    queued = false;
+    const mid = innerHeight / 2;
+    let best = null, bestD = Infinity;
+    sections.forEach((el) => {
+      const r = el.getBoundingClientRect();
+      const d = r.top > mid ? r.top - mid : r.bottom < mid ? mid - r.bottom : 0;
+      if (d < bestD) { bestD = d; best = el; }
     });
-  }
-  watch();
+    if (!best || !F[best.dataset.shape]) return;
+    const next = F[best.dataset.shape];
+    // Keep the shape on whichever side the text isn't.
+    const cl = best.classList;
+    const nextSide = cl.contains("demo-right") ? -1 : cl.contains("demo-centre") ? 0 : cl.contains("demo-hero") ? 0.6 : 1;
+    if (next === current && nextSide === side) return;
+    current = next; side = nextSide;
+    if (still) frame();
+  };
+  const watch = () => { if (!queued) { queued = true; requestAnimationFrame(pick); } };
+  addEventListener("scroll", watch, { passive: true });
 
   // ---- Pointer: cubes near it get out of the way.
   const pointer = new Vector2(9, 9), ray = new Raycaster(), hit = new Vector3(), plane = new Plane();
@@ -251,8 +256,6 @@ function start() {
     const w = innerWidth, h = innerHeight;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    // Narrow screens: back the camera off so the shapes still fit.
-    camera.userData.back = w < h ? 1.6 : 1;
     camera.updateProjectionMatrix();
     if (still) frame();
   }
@@ -260,7 +263,7 @@ function start() {
 
   const dummy = new Object3D(), camPos = new Vector3(0, 30, 40), camLook = new Vector3(), tv = new Vector3();
   const tint = new Color();
-  let t = 0, last = performance.now(), fpsT = 0, fpsN = 0, fps = 60;
+  let raf = 0, t = 0, last = performance.now(), fpsT = 0, fpsN = 0, fps = 60;
 
   function frame(now = performance.now()) {
     const dt = Math.min((now - last) / 1000, 0.05);
@@ -268,7 +271,14 @@ function start() {
     if (!still) t += dt;
 
     // Camera eases toward the formation's preferred spot, with a little pointer parallax.
-    const back = camera.userData.back || 1;
+    // Back the camera off until the formation's width (w) fits, so narrow screens don't clip it.
+    // Formations without w (grid, curtain, noise) are meant to overflow; they just step back a little on portrait screens.
+    const camLen = Math.hypot(...current.cam);
+    const back = current.w
+      ? Math.max(1, (current.w * 0.55) / (Math.tan((camera.fov * Math.PI) / 360) * camera.aspect) / camLen)
+      : camera.aspect < 1 ? 1.6 : 1;
+    // Thin the fog by the same amount, or a backed-off camera sees mostly fog.
+    scene.fog.density = 0.022 / back;
     tv.set(current.cam[0] * back + (pointerActive ? pointer.x * 1.2 : 0), current.cam[1] + (pointerActive ? pointer.y * 0.8 : 0), current.cam[2] * back);
     still ? camPos.copy(tv) : camPos.lerp(tv, 0.03);
     tv.set(...current.look);
@@ -323,11 +333,12 @@ function start() {
         hud.textContent = `${N.toLocaleString("en")} cubes · ${current.label}${still ? "" : ` · ${fps} fps`} · purpose: none`;
       }
     }
-    if (!still) requestAnimationFrame(frame);
+    if (!still) raf = requestAnimationFrame(frame);
   }
 
   resize();
   document.documentElement.classList.add("has-demo");
+  pick(); // someone may arrive mid-page, from a #link or a reload
   if (reduce && hud) hud.textContent = `${N.toLocaleString("en")} cubes · holding still, as requested`;
 
   // A button to stop the cubes, for anyone who finds them distracting. Starts as "stopped" if the OS asks for less motion.
@@ -341,6 +352,7 @@ function start() {
     label();
     toggle.addEventListener("click", () => {
       still = !still;
+      cancelAnimationFrame(raf); // never leave a second loop running
       label();
       if (hud && still) hud.textContent = `${N.toLocaleString("en")} cubes · stopped`;
       last = performance.now();
