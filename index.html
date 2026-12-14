@@ -1,174 +1,135 @@
 ---
 layout: default
 title: Working-Draft.org
-description: Arttu Pitou At runs IT, security and digital transformation for schools, and writes songs, performs and teaches. Square peg, sharp edges, net positive.
+description: Arttu Pitou At does IT, security and digital transformation for schools in Cambodia. Also songs, amateur theatre, and some cubes.
 image: /assets/images/about-arttu-pitou-at-01.jpg
 image_alt: On a stage set with a gramophone and patterned wallpaper, Arttu lounges on a black leather Chesterfield sofa in orange trousers, reading a “Muscle Power” magazine.
 ---
 
-<div class="peg">
+<canvas class="demo-canvas" aria-hidden="true"></canvas>
 
-  <section class="peg-hero" aria-labelledby="peg-title">
-    <div class="peg-hero-copy">
-      <p class="peg-kicker">Arttu Pitou At · អាតពិទូ</p>
-      <h1 id="peg-title">Square peg.<br>Sharp edges.<br><em>Net positive.</em></h1>
-      <p class="peg-lede">I run IT, security and digital transformation for schools. I also teach, write songs and perform. The edges are where the ideas come from. This page shows what they do.</p>
-      <div class="peg-actions">
-        <button type="button" class="peg-play" data-video="KIzLIvfYJq0" aria-label="Play the soundtrack, Undesirable Unicorn, by ATP2">
-          <span aria-hidden="true">▶</span> Play the soundtrack
-        </button>
-        <a href="#hire">Hire me</a>
-      </div>
-      <p class="peg-note">Soundtrack: <em>Undesirable Unicorn</em> by ATP2. Lyrics and composition by me.</p>
-    </div>
-    <figure class="peg-hero-art">
-      <img src="{{ '/assets/images/about-arttu-pitou-at-01.webp' | relative_url }}" alt="On a stage set with a gramophone and patterned wallpaper, I lounge on a black leather Chesterfield sofa in orange trousers, reading a “Muscle Power” magazine.">
-    </figure>
+<div class="demo">
+
+  <section class="demo-hero" data-shape="grid" aria-labelledby="demo-title">
+    <p class="demo-kicker">Arttu Pitou At · អាតពិទូ</p>
+    <h1 id="demo-title">IT for schools.<br>Some songs.<br><em>Several cubes.</em></h1>
+    <p class="demo-lede">I do IT, security and digital transformation for schools in Cambodia. I also teach, write songs and sometimes stand on a stage. The cubes don’t do anything useful. Move the mouse and they get out of the way, which is more than most meetings manage.</p>
+    <p class="demo-hint">Scroll for text. Or don’t. The cubes keep going either way.</p>
   </section>
 
-  <p class="peg-lyric peg-reveal">“I’m a square peg in a round hole.<br>You say, ‘Just play the role.’”</p>
-
-  <section class="peg-chapter peg-reveal" aria-labelledby="ch-scope">
-    <p class="peg-num">01 · Scope</p>
-    <h2 id="ch-scope">One role. Twelve months. Everything digital.</h2>
-    <p>My last post was Digital Transformation Supervisor for a multi-campus school group in Cambodia. On paper it was one job. In practice it was nine.</p>
-    <dl class="peg-stats">
-      <div><dt>Google accounts managed</dt><dd>≈3,000</dd></div>
+  <section class="demo-panel" data-shape="nine" aria-labelledby="ch-scope">
+    <p class="demo-num">01 · Scope</p>
+    <h2 id="ch-scope">One job. Nine, in practice.</h2>
+    <p>My last post was Digital Transformation Supervisor for a multi-campus school group in Cambodia. On paper it was one job. In practice it was nine, and there was one person doing them. That was me.</p>
+    <dl class="demo-stats">
+      <div><dt>Google accounts</dt><dd>≈3,000</dd></div>
       <div><dt>Areas of work</dt><dd>9</dd></div>
-      <div><dt>People doing it</dt><dd>1</dd></div>
+      <div><dt>People</dt><dd>1</dd></div>
     </dl>
-    <p class="peg-small">Governance and privacy, security and incident response, Google Workspace, networks and monitoring, EdTech platforms, devices, collaboration systems, AI training, and whatever else broke.</p>
+    <p class="demo-small">Governance and privacy, security and incident response, Google Workspace, networks and monitoring, EdTech platforms, devices, collaboration systems, AI training, and whatever else broke.</p>
   </section>
 
-  <section class="peg-chapter peg-split peg-reveal" aria-labelledby="ch-security">
-    <div>
-      <p class="peg-num">02 · Security</p>
-      <h2 id="ch-security">When it goes wrong, I’m calm, fast and thorough.</h2>
-      <p>On salary day, malware spread through staff Telegram chats across several campuses. I contained it, cleaned it up and spent eight hours supporting the staff, students and parents it hit.</p>
-      <ul>
-        <li>Investigated two data breaches and mitigated the damage</li>
-        <li>Enforced two-factor sign-in on every admin account</li>
-        <li>Kept continuous watch on the admin audit logs</li>
-      </ul>
-      <p class="peg-links"><a href="{{ '/security/salary-day-trojan/' | relative_url }}">Read the Salary Day Trojan postmortem</a> <a href="{{ '/security/' | relative_url }}">Security portfolio</a></p>
-    </div>
+  <section class="demo-panel demo-right" data-shape="sphere" aria-labelledby="ch-security">
+    <p class="demo-num">02 · Security</p>
+    <h2 id="ch-security">Things went wrong. I cleaned up.</h2>
+    <p>On salary day, malware spread through staff Telegram chats across several campuses. I contained it, cleaned it up, and spent the next eight hours helping the staff, students and parents it hit. It was not a relaxing salary day.</p>
+    <ul>
+      <li>Investigated two data breaches and limited the damage</li>
+      <li>Turned on two-factor sign-in for every admin account</li>
+      <li>Kept watching the admin audit logs, because someone has to</li>
+    </ul>
+    <figure><img src="{{ '/articles/security/salary-day-trojan/hero.png' | relative_url }}" alt="A malware analysis graph: one infected file branching out to dropped files, contacted IP addresses, domains and URLs." loading="lazy"></figure>
+    <p class="demo-links"><a href="{{ '/security/salary-day-trojan/' | relative_url }}">Salary Day Trojan postmortem</a> <a href="{{ '/security/' | relative_url }}">Security portfolio</a></p>
+  </section>
+
+  <section class="demo-panel" data-shape="lattice" aria-labelledby="ch-systems">
+    <p class="demo-num">03 · Systems</p>
+    <h2 id="ch-systems">Boring things that keep children’s data safe.</h2>
+    <p>Nobody reads policies. I wrote them anyway.</p>
+    <dl class="demo-defs">
+      <dt>Policy</dt>
+      <dd>A privacy policy and parent consent forms aligned with COPPA, plus staff policies for Google Workspace, own devices, loaner devices and student data.</dd>
+      <dt>Workspace</dt>
+      <dd>The full account lifecycle for about 3,000 users, shared-drive access through groups, and scripts that create, audit and recover accounts.</dd>
+      <dt>Networks</dt>
+      <dd>Staff and guest traffic separated, malware and adult-content filtering, the student lab split from admin, and remote monitoring ready to deploy.</dd>
+    </dl>
+    <p class="demo-links"><a href="{{ '/googleworkspaceadmin/' | relative_url }}">Google Workspace portfolio</a></p>
+  </section>
+
+  <section class="demo-panel demo-right" data-shape="seats" aria-labelledby="ch-people">
+    <p class="demo-num">04 · People</p>
+    <h2 id="ch-people">Software is useless if nobody uses it.</h2>
+    <p>I came into IT from the classroom, so I know what teachers do with a new platform nobody showed them: nothing. So I showed them. I trained teachers to use AI, set up ClassDojo and trained the trainers, rolled out Raz-Kids, built internal AI tools for staff, and wrote the instructions in Khmer and English.</p>
+    <p>The classroom tools I still recommend are on <a href="https://eduops.working-draft.org/">EduOps</a>.</p>
+  </section>
+
+  <section class="demo-panel" data-shape="rings" aria-labelledby="ch-colour">
+    <p class="demo-num">05 · Other output</p>
+    <h2 id="ch-colour">Music, a toy, and four colours.</h2>
+    <p>I make music as ATP2. I built a <a href="{{ '/polyrhythm/' | relative_url }}">polyrhythm playground</a>. Four colours in the open colour-names database are named by me, because I asked and nobody said no. The cubes are painted in them.</p>
+    <ul class="demo-swatches" aria-label="Colours I’ve named">
+      <li style="--c:#f0a3bc">Alien Conspiracy Pink</li>
+      <li style="--c:#006767">Teal Beak</li>
+      <li style="--c:#bfd8bf">Thistleberry Green</li>
+      <li style="--c:#ff6989">Berlin Pink</li>
+    </ul>
+    <figure><img src="{{ '/assets/images/about-arttu-pitou-at-hero.png' | relative_url }}" alt="Me in a ruffled pink gown, purple wig and silver heels, sprawled across a sofa draped in green screen." loading="lazy"></figure>
+    <p class="demo-links"><a href="https://www.youtube.com/@ATP2-Music">ATP2 on YouTube</a> <a href="https://atp2.bandcamp.com/follow_me">Bandcamp</a></p>
+  </section>
+
+  <section class="demo-panel demo-right" data-shape="curtain" aria-labelledby="ch-theatre">
+    <p class="demo-num">06 · Theatre</p>
+    <h2 id="ch-theatre">Amateur theatre, since 2018.</h2>
+    <p>I’m part of <a href="https://www.phnompenhplayers.org/">Phnom Penh Players</a>, a non-profit theatre troupe. My first show was the Christmas pantomime <em>Jack and the Baked Beanstalk</em>, where I played Gill, Jill’s hairier sister. I was also the MC in <a href="https://www.youtube.com/watch?v=dKI-EnvrKbk"><em>Shanghai Cabaret</em></a> (2019).</p>
+    <p>When our friend and fellow Player Edgar Dāle died in 2025, I wrote and built his memorial.</p>
+    <figure><img src="{{ '/assets/images/about-arttu-pitou-at-01.webp' | relative_url }}" alt="On a stage set with a gramophone and patterned wallpaper, I lounge on a black leather Chesterfield sofa in orange trousers, reading a “Muscle Power” magazine." loading="lazy"></figure>
+    <p class="demo-links"><a href="https://go.phnompenhplayers.org/edgar">In Memoriam: Edgar Dāle</a></p>
+  </section>
+
+  <section class="demo-panel" data-shape="screen" aria-labelledby="ch-made">
+    <p class="demo-num">07 · Video</p>
+    <h2 id="ch-made">Property of the week. Under two minutes.</h2>
+    <p>As Multimedia Coordinator at a Phnom Penh real estate agency, I made a property video every week. I wrote the script, shot it, and coached the presenter through the script and the pronunciation. In the edit I replaced the stock track with something calmer, cut on the beat, and kept every episode under two minutes. Nobody asked for under two minutes. It just seemed polite.</p>
     <figure>
-      <img src="{{ '/articles/security/salary-day-trojan/hero.png' | relative_url }}" alt="A malware analysis graph: one infected file branching out to dropped files, contacted IP addresses, domains and URLs.">
-    </figure>
-  </section>
-
-  <section class="peg-chapter peg-reveal" aria-labelledby="ch-systems">
-    <p class="peg-num">03 · Systems &amp; governance</p>
-    <h2 id="ch-systems">I build the boring things that keep children’s data safe.</h2>
-    <div class="peg-columns">
-      <div>
-        <h3>Policy</h3>
-        <p>A privacy policy and parent consent forms aligned with COPPA, plus staff policies for Google Workspace, own devices, loaner devices and student data.</p>
-      </div>
-      <div>
-        <h3>Workspace</h3>
-        <p>The full account lifecycle for about 3,000 users, shared-drive access through groups, and scripts that create, audit and recover accounts.</p>
-      </div>
-      <div>
-        <h3>Networks</h3>
-        <p>Staff and guest traffic separated, malware and adult-content filtering, the student lab split from admin, and remote monitoring ready to deploy.</p>
-      </div>
-    </div>
-    <p class="peg-links"><a href="{{ '/googleworkspaceadmin/' | relative_url }}">Google Workspace portfolio</a></p>
-  </section>
-
-  <section class="peg-chapter peg-reveal" aria-labelledby="ch-people">
-    <p class="peg-num">04 · People</p>
-    <h2 id="ch-people">Technology only works if people actually use it.</h2>
-    <p>I came into IT from the classroom. I trained teachers to use AI, set up ClassDojo and trained the trainers, rolled out Raz-Kids, built internal AI tools for staff, and wrote instructions in both Khmer and English.</p>
-    <p>The classroom tools I still recommend live on <a href="https://eduops.working-draft.org/">EduOps</a>.</p>
-  </section>
-
-  <p class="peg-lyric peg-reveal">“You have the nerve to tell me to hide my colours,<br>blend in like the others.”</p>
-
-  <section class="peg-chapter peg-split peg-reveal" aria-labelledby="ch-colour">
-    <div>
-      <p class="peg-num">05 · Colour</p>
-      <h2 id="ch-colour">The creative part isn’t a hobby. It’s how I think.</h2>
-      <p>I write and produce music as ATP2. I built a <a href="{{ '/polyrhythm/' | relative_url }}">polyrhythm playground</a>. And four colours in the open colour-names database are mine, because I made the case for them.</p>
-      <ul class="peg-swatches" aria-label="Colours I’ve named">
-        <li style="--c:#f0a3bc">Alien Conspiracy Pink</li>
-        <li style="--c:#006767">Teal Beak</li>
-        <li style="--c:#bfd8bf">Thistleberry Green</li>
-        <li style="--c:#ff6989">Berlin Pink</li>
-      </ul>
-      <p class="peg-links"><a href="https://www.youtube.com/@ATP2-Music">ATP2 on YouTube</a> <a href="https://atp2.bandcamp.com/follow_me">Bandcamp</a></p>
-    </div>
-    <figure>
-      <img src="{{ '/assets/images/about-arttu-pitou-at-hero.png' | relative_url }}" alt="Me in a ruffled pink gown, purple wig and silver heels, sprawled across a sofa draped in green screen.">
-    </figure>
-  </section>
-
-  <section class="peg-chapter peg-split peg-reveal" aria-labelledby="ch-theatre">
-    <div>
-      <p class="peg-num">06 · Theatre</p>
-      <h2 id="ch-theatre">Theatre has been my community since 2018.</h2>
-      <p>I’m part of <a href="https://www.phnompenhplayers.org/">Phnom Penh Players</a>, a non-profit theatre troupe. My first show with them was the Christmas pantomime <em>Jack and the Baked Beanstalk</em>, where I played Gill, Jill’s hairier sister. I also played the MC in <a href="https://www.youtube.com/watch?v=dKI-EnvrKbk"><em>Shanghai Cabaret</em></a> (2019).</p>
-      <p>When our friend and fellow Player Edgar Dāle died in 2025, I wrote and built his memorial.</p>
-      <p class="peg-links"><a href="https://go.phnompenhplayers.org/edgar">In Memoriam: Edgar Dāle</a></p>
-    </div>
-    <blockquote class="peg-quote">
-      <p>“The point is not to pass as anything, but to live so obviously as yourself that people adjust.”</p>
-      <footer>From my memorial for Edgar</footer>
-    </blockquote>
-  </section>
-
-  <section class="peg-chapter peg-split peg-reveal" aria-labelledby="ch-made">
-    <div>
-      <p class="peg-num">07 · Made by me</p>
-      <h2 id="ch-made">Property of the week. Under two minutes, every week.</h2>
-      <p>As Multimedia Coordinator at a Phnom Penh real estate agency, I made a weekly property video. I wrote the script, shot the footage, and coached the presenter through the script and the pronunciation.</p>
-      <p>In the edit I swapped the stock reel track for a calmer, classier short version, cut on the beat, and kept every episode under two minutes.</p>
-      <p class="peg-small">Before IT, I worked as a graphic designer, photographer and web designer. This page is one of mine too.</p>
-    </div>
-    <figure>
-      <button type="button" class="peg-video" data-video="VeYYC_dm5ZE" data-title="Property of the week: a renovated riverside townhouse" aria-label="Play the Property of the week video">
+      <button type="button" class="demo-video" data-video="VeYYC_dm5ZE" data-title="Property of the week: a renovated riverside townhouse" aria-label="Play the Property of the week video">
         <img src="{{ '/assets/images/property-of-the-week.jpg' | relative_url }}" alt="A sunny balcony view over the rooftops of central Phnom Penh, from the Property of the week video." loading="lazy">
-        <span class="peg-video-play" aria-hidden="true">▶</span>
+        <span class="demo-video-play" aria-hidden="true">▶</span>
       </button>
     </figure>
+    <p class="demo-small">Before IT I was a graphic designer, photographer and web designer. I also made this page, so you can judge that for yourself.</p>
   </section>
 
-  <p class="peg-lyric peg-reveal">“I’ve got a mind like a kaleidoscope,<br>but all you see is a mess, not hope.”</p>
-
-  <section class="peg-chapter peg-reveal" aria-labelledby="ch-edges">
-    <p class="peg-num">08 · The edges</p>
-    <h2 id="ch-edges">What working with me is actually like.</h2>
-    <ul class="peg-edges">
-      <li><strong>I see the pattern before the meeting ends.</strong> And I’ll say it out loud, kindly.</li>
-      <li><strong>I write everything down.</strong> Policies, runbooks and handovers, so the next person never starts from zero.</li>
-      <li><strong>I’m autistic and ADHD.</strong> That’s where the pattern-spotting and the hyperfocus come from. I do my best work with focus time and clear goals.</li>
-      <li><strong>Finnish, working in Cambodia for twelve years.</strong> Usually as the only foreigner in the office.</li>
-      <li><strong>The hair, the piercings, the earrings.</strong> Included at no extra cost. Teenagers listen to adults who look real.</li>
+  <section class="demo-panel demo-right" data-shape="noise" aria-labelledby="ch-issues">
+    <p class="demo-num">08 · Known issues</p>
+    <h2 id="ch-issues">Release notes, more or less.</h2>
+    <ul class="demo-issues">
+      <li><strong>Notices patterns early.</strong> Says so in the meeting. Politely, but out loud.</li>
+      <li><strong>Writes everything down.</strong> Policies, runbooks, handovers. The next person doesn’t start from zero.</li>
+      <li><strong>Autistic and ADHD.</strong> Good for pattern-spotting and hyperfocus. Works best with focus time and clear goals.</li>
+      <li><strong>Finnish.</strong> In Cambodia for twelve years, usually the only foreigner in the office. Small talk support is limited.</li>
+      <li><strong>Hair, piercings, earrings.</strong> Included at no extra cost. Teenagers seem to listen to adults who look real.</li>
     </ul>
   </section>
 
-  <p class="peg-lyric peg-reveal">“It’s you who refuse to see<br>the power in being me.”</p>
-
-  <section id="hire" class="peg-chapter peg-cta peg-reveal" aria-labelledby="ch-hire">
-    <p class="peg-num">09 · Hire</p>
-    <h2 id="ch-hire">Looking for novel ideas and lateral thinking?</h2>
-    <p>IT and security for schools, digital transformation, EdTech, training, and anything that needs both a systems brain and a stage voice.</p>
-    <p class="peg-punch">Follow the white rabbit.</p>
-    <div class="peg-actions">
-      <a href="https://r2pitou.github.io/cv/">Read my CV</a>
+  <section id="hire" class="demo-panel demo-centre" data-shape="grid" aria-labelledby="ch-hire">
+    <p class="demo-num">09 · Hire</p>
+    <h2 id="ch-hire">Available for work.</h2>
+    <p>IT and security for schools, digital transformation, EdTech and training. Bonus if the job also needs someone who can talk to a room. You’ve read this far, so you may as well read the CV.</p>
+    <div class="demo-actions">
+      <a href="https://r2pitou.github.io/cv/">Read the CV</a>
       <a href="{{ '/arttu/' | relative_url }}">Get in touch</a>
     </div>
   </section>
 
-  <section id="articles" class="peg-more" aria-labelledby="more-title">
+  <section id="articles" class="demo-more" aria-labelledby="more-title">
     <h2 id="more-title">Also on this site</h2>
-    <div class="peg-more-grid">
+    <div class="demo-more-grid">
       <div>
         <h3>Writing</h3>
         {% assign articles_temp = site.pages | where_exp: "item", "item.path contains 'articles/'" | where_exp: "item", "item.title" %}
         {% assign sorted_articles = articles_temp | sort: "date" | reverse %}
-        <ul class="peg-article-list">
+        <ul class="demo-article-list">
           {% for article in sorted_articles %}
             <li><a href="{{ article.url | relative_url }}">{{ article.title }}</a>{% if article.date %} <time datetime="{{ article.date | date_to_xmlschema }}">{{ article.date | date: "%b %Y" }}</time>{% endif %}</li>
           {% endfor %}
@@ -176,7 +137,7 @@ image_alt: On a stage set with a gramophone and patterned wallpaper, Arttu loung
       </div>
       <div>
         <h3>Elsewhere here</h3>
-        <ul class="peg-article-list">
+        <ul class="demo-article-list">
           <li><a href="{{ '/whims/' | relative_url }}">Whim Du Jour</a></li>
           <li><a href="{{ '/technology/tools-for-use-dont-lose/' | relative_url }}">Tools for Use (Don’t Lose)</a></li>
           <li><a href="{{ '/polyrhythm/clock/' | relative_url }}">Polyrhythm clock</a></li>
@@ -187,38 +148,16 @@ image_alt: On a stage set with a gramophone and patterned wallpaper, Arttu loung
     </div>
   </section>
 
-  <div class="peg-player" hidden>
-    <div class="peg-player-frame"></div>
-    <button type="button" class="peg-player-close" aria-label="Stop the soundtrack">✕</button>
-  </div>
+  <p class="demo-hud" aria-hidden="true">Loading cubes…</p>
 </div>
 
+<script type="module" src="{{ '/assets/landing-demo.js' | relative_url }}"></script>
 <script>
-(() => {
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const items = document.querySelectorAll(".peg-reveal");
-  if (reduce || !("IntersectionObserver" in window)) {
-    items.forEach(el => el.classList.add("is-in"));
-  } else {
-    const io = new IntersectionObserver(entries => entries.forEach(e => {
-      if (e.isIntersecting) { e.target.classList.add("is-in"); io.unobserve(e.target); }
-    }), {threshold: 0.15});
-    items.forEach(el => io.observe(el));
-  }
-  // The soundtrack: the YouTube player loads only when asked, then stays docked while you scroll.
-  const player = document.querySelector(".peg-player"), frame = player.querySelector(".peg-player-frame");
-  document.querySelectorAll(".peg-play").forEach(btn => btn.addEventListener("click", () => {
-    frame.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${btn.dataset.video}?autoplay=1&rel=0" title="Undesirable Unicorn by ATP2" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
-    player.hidden = false;
-  }));
-  player.querySelector(".peg-player-close").addEventListener("click", () => { frame.innerHTML = ""; player.hidden = true; });
-  // Portfolio videos load in place when clicked, and stop the soundtrack so two things never play at once.
-  document.querySelectorAll(".peg-video").forEach(btn => btn.addEventListener("click", () => {
-    frame.innerHTML = ""; player.hidden = true;
-    const wrap = document.createElement("div");
-    wrap.className = "peg-video-frame";
-    wrap.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${btn.dataset.video}?autoplay=1&rel=0" title="${btn.dataset.title}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
-    btn.replaceWith(wrap);
-  }));
-})();
+// The video loads in place when clicked, so YouTube only shows up if asked.
+document.querySelectorAll(".demo-video").forEach(btn => btn.addEventListener("click", () => {
+  const wrap = document.createElement("div");
+  wrap.className = "demo-video-frame";
+  wrap.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${btn.dataset.video}?autoplay=1&rel=0" title="${btn.dataset.title}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+  btn.replaceWith(wrap);
+}));
 </script>

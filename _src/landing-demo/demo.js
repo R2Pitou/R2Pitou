@@ -1,0 +1,324 @@
+// Landing page tech demo: a few thousand cubes that rearrange themselves as you scroll.
+// Source for /assets/landing-demo.js. Rebuild after editing (see _src/landing-demo/README.md).
+import {
+  WebGLRenderer, Scene, PerspectiveCamera, InstancedMesh, BoxGeometry, MeshStandardMaterial,
+  HemisphereLight, DirectionalLight, PointLight, Color, Object3D, Vector3, Vector2, Raycaster,
+  Plane, FogExp2, DynamicDrawUsage, SRGBColorSpace,
+} from "three";
+
+const canvas = document.querySelector(".demo-canvas");
+const hud = document.querySelector(".demo-hud");
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const small = Math.min(innerWidth, innerHeight) < 700;
+
+let renderer;
+try {
+  renderer = new WebGLRenderer({ canvas, antialias: !small, powerPreference: "high-performance" });
+} catch (e) {
+  document.documentElement.classList.add("no-webgl");
+}
+
+if (renderer) start();
+
+function start() {
+  renderer.outputColorSpace = SRGBColorSpace;
+  renderer.setClearColor(0x241526);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1.5 : 2));
+
+  const BG = 0x241526;
+  const scene = new Scene();
+  scene.fog = new FogExp2(BG, 0.022);
+  const camera = new PerspectiveCamera(45, 1, 0.1, 200);
+
+  // The four colours from the open colour-names list, plus the site's gold.
+  const PALETTE = [0x006767, 0xff6989, 0xf0a3bc, 0xbfd8bf, 0xd8c39e];
+
+  const C = small ? 36 : 48;          // the hero grid is C x C
+  const N = C * C;
+  const S = 0.5;                      // spacing
+
+  const mesh = new InstancedMesh(
+    new BoxGeometry(S * 0.72, S * 0.72, S * 0.72),
+    new MeshStandardMaterial({ roughness: 0.42, metalness: 0.15 }),
+    N,
+  );
+  mesh.instanceMatrix.setUsage(DynamicDrawUsage);
+  scene.add(mesh);
+
+  scene.add(new HemisphereLight(0xf3ece0, 0x3a1f3d, 1.6));
+  const sun = new DirectionalLight(0xffffff, 2.2);
+  sun.position.set(6, 12, 8);
+  scene.add(sun);
+  const torch = new PointLight(0xf0a3bc, 30, 14, 1.6);
+  scene.add(torch);
+
+  // Per-cube state.
+  const colourIndex = new Uint8Array(N);
+  const base = Array.from({ length: N }, () => new Color());
+  const pos = new Float32Array(N * 3);
+  const rot = new Float32Array(N * 3);
+  const scl = new Float32Array(N).fill(1);
+  const speed = new Float32Array(N);
+  const seed = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    colourIndex[i] = Math.floor(Math.random() * PALETTE.length);
+    base[i].setHex(PALETTE[colourIndex[i]]);
+    mesh.setColorAt(i, base[i]);
+    speed[i] = 0.035 + Math.random() * 0.05;
+    seed[i] = Math.random();
+    pos[i * 3] = (Math.random() - 0.5) * 60;
+    pos[i * 3 + 1] = (Math.random() - 0.5) * 60;
+    pos[i * 3 + 2] = (Math.random() - 0.5) * 60;
+  }
+
+  // ---- Formations. Each one returns a target position (and optionally rotation, scale, tint) per cube.
+  const out = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, s: 1, tint: null, tintAmt: 0 };
+  const spinY = (o, a) => { const c = Math.cos(a), s = Math.sin(a), x = o.x; o.x = x * c + o.z * s; o.z = -x * s + o.z * c; };
+  const spinX = (o, a) => { const c = Math.cos(a), s = Math.sin(a), y = o.y; o.y = y * c - o.z * s; o.z = y * s + o.z * c; };
+
+  // Precomputed layouts.
+  const fib = [];                                   // sphere
+  for (let i = 0; i < N; i++) {
+    const y = 1 - (i / (N - 1)) * 2, r = Math.sqrt(1 - y * y), th = i * 2.399963;
+    fib.push([Math.cos(th) * r, y, Math.sin(th) * r]);
+  }
+  const L = Math.floor(Math.cbrt(N));               // lattice side
+  const scatter = Array.from({ length: N }, () => {
+    const u = Math.random() * 2 - 1, th = Math.random() * Math.PI * 2, r = 5 + Math.cbrt(Math.random()) * 11;
+    const q = Math.sqrt(1 - u * u);
+    return [Math.cos(th) * q * r, u * r * 0.7, Math.sin(th) * q * r];
+  });
+  const SW = Math.round(Math.sqrt(N * 16 / 9)), SH = Math.ceil(N / SW); // 16:9 screen
+  // Amphitheatre: rows of seats, more seats in the back rows.
+  const seats = [];
+  for (let row = 0; seats.length < N; row++) {
+    const r = 3 + row * 0.62, n = Math.floor((Math.PI * r) / 0.52);
+    for (let k = 0; k < n && seats.length < N; k++) {
+      const a = Math.PI * (k + 0.5) / n;
+      seats.push([Math.cos(a) * r, row * 0.34, -Math.sin(a) * r + 4]);
+    }
+  }
+  // Colour rings: each colour gets its own ring.
+  const ringSlot = new Uint16Array(N), ringCount = new Uint16Array(PALETTE.length);
+  for (let i = 0; i < N; i++) ringSlot[i] = ringCount[colourIndex[i]]++;
+
+  const ALERT = new Color(0x8dff4a), CURTAIN = new Color(0x8e1f3f), WHITE = new Color(0xf3ece0);
+  const tmpC = new Color();
+
+  const F = {
+    grid: {
+      label: "grid", cam: [0, 9, 17], look: [0, -1, 0],
+      at(i, t, o) {
+        const gx = (i % C) - C / 2 + 0.5, gz = Math.floor(i / C) - C / 2 + 0.5;
+        o.x = gx * S; o.z = gz * S;
+        o.y = Math.sin(o.x * 0.38 + t * 0.9) * Math.cos(o.z * 0.31 + t * 0.7) * 1.1
+            + Math.sin(Math.hypot(o.x, o.z) * 0.55 - t * 1.6) * 0.35;
+        o.ry = o.y * 0.4;
+      },
+    },
+    nine: {
+      label: "9 areas, 1 person", cam: [0, 2, 21], look: [0, 0, 0],
+      at(i, t, o) {
+        const g = i % 9, k = Math.floor(i / 9), side = Math.ceil(Math.cbrt(N / 9));
+        const lx = (k % side) - side / 2 + 0.5, ly = (Math.floor(k / side) % side) - side / 2 + 0.5, lz = Math.floor(k / side / side) - side / 2 + 0.5;
+        o.x = lx * S * 0.9; o.y = ly * S * 0.9; o.z = lz * S * 0.9;
+        spinY(o, t * 0.4 + g); spinX(o, t * 0.25 + g * 0.7);
+        o.x += ((g % 3) - 1) * 6.2; o.y += (1 - Math.floor(g / 3)) * 4.4 + Math.sin(t + g) * 0.25;
+        // One of the nine is on fire, more or less.
+        if (g === 4) { o.tint = ALERT; o.tintAmt = 0.35 + 0.35 * Math.sin(t * 3); }
+      },
+    },
+    sphere: {
+      label: "incident", cam: [0, 3, 22], look: [0, 0, 0],
+      at(i, t, o) {
+        const p = fib[i], r = 7;
+        o.x = p[0] * r; o.y = p[1] * r; o.z = p[2] * r;
+        spinY(o, t * 0.18);
+        // Something spreads across the surface, then gets cleaned up. Repeat.
+        const cyc = (t * 0.16) % 1, front = Math.acos(p[0] * 0.3 + p[1] * 0.9 + p[2] * 0.3) / Math.PI;
+        const infected = cyc < 0.6 ? front < cyc / 0.6 : front > (cyc - 0.6) / 0.4;
+        o.tint = ALERT; o.tintAmt = infected ? 0.85 : 0;
+        o.s = infected ? 1.15 : 1;
+        o.rx = infected ? t * 2 + seed[i] * 6 : 0;
+      },
+    },
+    lattice: {
+      label: "boring, on purpose", cam: [10, 7, 14], look: [0, 0, 0],
+      at(i, t, o) {
+        if (i >= L * L * L) { o.x = o.y = o.z = 0; o.s = 0; return; }
+        o.x = ((i % L) - L / 2 + 0.5) * S; o.y = ((Math.floor(i / L) % L) - L / 2 + 0.5) * S; o.z = (Math.floor(i / L / L) - L / 2 + 0.5) * S;
+        spinY(o, t * 0.12);
+        o.ry = t * 0.12;
+      },
+    },
+    seats: {
+      label: "audience", cam: [0, 9, 15], look: [0, 1, -1],
+      at(i, t, o) {
+        const p = seats[i];
+        o.x = p[0]; o.y = p[1]; o.z = p[2];
+        // A Mexican wave. Teachers love those.
+        const a = Math.atan2(-(p[2] - 4), p[0]);
+        o.y += Math.max(0, Math.sin(a * 2 - t * 2.4)) ** 6 * 0.9;
+      },
+    },
+    rings: {
+      label: "4 named colours", cam: [0, 2, 24], look: [0, 0, 0],
+      at(i, t, o) {
+        const c = colourIndex[i], n = ringCount[c], a = ringSlot[i] * 2.399963, b = ringSlot[i] / n * Math.PI * 2;
+        const R = 2.6, r = 0.55;
+        o.x = (R + r * Math.cos(a)) * Math.cos(b); o.y = (R + r * Math.cos(a)) * Math.sin(b); o.z = r * Math.sin(a);
+        spinX(o, t * 0.5 + c * 1.1); spinY(o, t * 0.35 + c * 1.3);
+        // Five rings (four named colours and the gold) in a loose circle, bobbing.
+        const ca = (c / PALETTE.length) * Math.PI * 2 + t * 0.15;
+        o.x += Math.cos(ca) * 4.4; o.y += Math.sin(ca) * 4.4 + Math.sin(t * 0.8 + c) * 0.4;
+        o.ry = b;
+      },
+    },
+    curtain: {
+      label: "curtain", cam: [0, 1, 19], look: [0, 0, 0],
+      at(i, t, o) {
+        const gx = (i % C) / (C - 1) - 0.5, gy = Math.floor(i / C) / (C - 1) - 0.5;
+        o.x = gx * 26; o.y = gy * 15;
+        const fold = Math.sin(gx * 34) * 0.7, sway = Math.sin(t * 0.9 + gx * 4) * (0.5 - gy) * 0.8;
+        // The curtain opens and closes, slowly. Like a real one, with a stagehand.
+        const open = (Math.sin(t * 0.45) * 0.5 + 0.5) * 0.4 * (0.5 - gy);
+        o.x += Math.sign(gx) * open * 18 * Math.abs(gx) * 2;
+        o.z = fold + sway;
+        o.tint = CURTAIN; o.tintAmt = 0.6;
+        o.ry = Math.cos(gx * 34) * 0.4;
+      },
+    },
+    screen: {
+      label: "16:9", cam: [0, 0, 31], look: [0, 0, 0],
+      at(i, t, o) {
+        const x = i % SW, y = Math.floor(i / SW);
+        o.x = (x - SW / 2 + 0.5) * S * 0.92; o.y = (SH / 2 - y - 0.5) * S * 0.92; o.z = 0;
+        spinY(o, Math.sin(t * 0.3) * 0.25);
+        // Plays a video of nothing in particular, on a loop, under two minutes.
+        const u = x / SW, v = y / SH;
+        const p = Math.sin(u * 9 + t) + Math.sin(v * 7 - t * 1.3) + Math.sin((u + v) * 6 + t * 0.7);
+        tmpC.setHex(PALETTE[Math.floor(((p + 3) / 6) * PALETTE.length) % PALETTE.length]);
+        o.tint = tmpC; o.tintAmt = 1;
+        o.z += p * 0.12;
+      },
+    },
+    noise: {
+      label: "known issues", cam: [0, 3, 26], look: [0, 0, 0],
+      at(i, t, o) {
+        const p = scatter[i];
+        o.x = p[0]; o.y = p[1] + Math.sin(t * 0.7 + seed[i] * 9) * 0.6; o.z = p[2];
+        spinY(o, t * 0.06);
+        o.rx = t * (0.5 + seed[i]); o.ry = t * (0.3 + seed[i] * 0.7);
+      },
+    },
+  };
+
+  // ---- Which formation is showing depends on which section is in the middle of the screen.
+  let current = F.grid, side = 0.6;
+  const sections = document.querySelectorAll("[data-shape]");
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      if (e.isIntersecting && F[e.target.dataset.shape]) {
+        current = F[e.target.dataset.shape];
+        // Keep the shape on whichever side the text isn't.
+        const cl = e.target.classList;
+        side = cl.contains("demo-right") ? -1 : cl.contains("demo-centre") ? 0 : cl.contains("demo-hero") ? 0.6 : 1;
+        if (reduce) frame();
+      }
+    });
+  }, { rootMargin: "-45% 0px -45% 0px" });
+  sections.forEach((s) => io.observe(s));
+
+  // ---- Pointer: cubes near it get out of the way.
+  const pointer = new Vector2(9, 9), ray = new Raycaster(), hit = new Vector3(), plane = new Plane();
+  let pointerActive = false;
+  addEventListener("pointermove", (e) => {
+    pointer.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+    pointerActive = true;
+  }, { passive: true });
+  document.addEventListener("pointerleave", () => { pointerActive = false; });
+
+  function resize() {
+    const w = innerWidth, h = innerHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    // Narrow screens: back the camera off so the shapes still fit.
+    camera.userData.back = w < h ? 1.6 : 1;
+    camera.updateProjectionMatrix();
+    if (reduce) frame();
+  }
+  addEventListener("resize", resize);
+
+  const dummy = new Object3D(), camPos = new Vector3(0, 30, 40), camLook = new Vector3(), tv = new Vector3();
+  const tint = new Color();
+  let t = 0, last = performance.now(), fpsT = 0, fpsN = 0, fps = 60;
+
+  function frame(now = performance.now()) {
+    const dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+    if (!reduce) t += dt;
+
+    // Camera eases toward the formation's preferred spot, with a little pointer parallax.
+    const back = camera.userData.back || 1;
+    tv.set(current.cam[0] * back + (pointerActive ? pointer.x * 1.2 : 0), current.cam[1] + (pointerActive ? pointer.y * 0.8 : 0), current.cam[2] * back);
+    reduce ? camPos.copy(tv) : camPos.lerp(tv, 0.03);
+    tv.set(...current.look);
+    reduce ? camLook.copy(tv) : camLook.lerp(tv, 0.04);
+    camera.position.copy(camPos);
+    camera.lookAt(camLook);
+
+    const shift = camera.aspect > 1.25 ? side * 6.5 * (camera.aspect / 1.6) : 0;
+    mesh.position.x = reduce ? shift : mesh.position.x + (shift - mesh.position.x) * 0.04;
+
+    if (pointerActive) {
+      ray.setFromCamera(pointer, camera);
+      plane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(tv).negate(), camLook);
+      ray.ray.intersectPlane(plane, hit);
+      hit.x -= mesh.position.x; // cubes live in the mesh's space
+      torch.position.copy(hit); torch.position.x += mesh.position.x; torch.position.addScaledVector(camera.getWorldDirection(tv), -2);
+      torch.intensity += (30 - torch.intensity) * 0.1;
+    } else {
+      torch.intensity *= 0.95;
+    }
+
+    for (let i = 0; i < N; i++) {
+      out.rx = out.ry = out.rz = 0; out.s = 1; out.tint = null; out.tintAmt = 0;
+      current.at(i, t, out);
+      if (pointerActive) {
+        const dx = out.x - hit.x, dy = out.y - hit.y, dz = out.z - hit.z, d = Math.hypot(dx, dy, dz);
+        if (d < 2.4 && d > 0.001) {
+          const push = (2.4 - d) * 0.8 / d;
+          out.x += dx * push; out.y += dy * push; out.z += dz * push;
+          out.ry += (2.4 - d);
+        }
+      }
+      const a = reduce ? 1 : Math.min(1, speed[i] * dt * 60), j = i * 3;
+      pos[j] += (out.x - pos[j]) * a; pos[j + 1] += (out.y - pos[j + 1]) * a; pos[j + 2] += (out.z - pos[j + 2]) * a;
+      rot[j] += (out.rx - rot[j]) * a; rot[j + 1] += (out.ry - rot[j + 1]) * a; rot[j + 2] += (out.rz - rot[j + 2]) * a;
+      scl[i] += (out.s - scl[i]) * a;
+      dummy.position.set(pos[j], pos[j + 1], pos[j + 2]);
+      dummy.rotation.set(rot[j], rot[j + 1], rot[j + 2]);
+      dummy.scale.setScalar(scl[i]);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+      if (out.tint) tint.copy(base[i]).lerp(out.tint, out.tintAmt); else tint.copy(base[i]);
+      mesh.setColorAt(i, tint);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.instanceColor.needsUpdate = true;
+    renderer.render(scene, camera);
+
+    if (hud) {
+      fpsN++; fpsT += dt;
+      if (fpsT > 0.5) { fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0;
+        hud.textContent = `${N.toLocaleString("en")} cubes · ${current.label}${reduce ? "" : ` · ${fps} fps`} · purpose: none`;
+      }
+    }
+    if (!reduce) requestAnimationFrame(frame);
+  }
+
+  resize();
+  document.documentElement.classList.add("has-demo");
+  if (reduce && hud) hud.textContent = `${N.toLocaleString("en")} cubes · holding still, as requested`;
+  frame();
+}
