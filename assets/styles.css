@@ -1198,7 +1198,7 @@ body:has(.demo) .nav-dropdown > summary {
   gap: 1rem;
 }
 
-/* Landing page: cube demo. Same palette and fonts as the reader. Script: /assets/landing-demo.js */
+/* Landing page: dot demo. Same palette and fonts as the reader. Script: /assets/landing-demo.js */
 .demo-canvas {
   position: fixed;
   inset: 0;
@@ -1258,7 +1258,7 @@ body:has(.demo) .nav-dropdown > summary {
   pointer-events: auto;
 }
 
-/* A dark wash behind the hero text, so the cubes don't eat the words. */
+/* A dark wash behind the hero text, so the dots don't eat the words. */
 .demo-hero {
   position: relative;
 }
@@ -1313,7 +1313,7 @@ body:has(.demo) .nav-dropdown > summary {
   text-shadow: 0 1px 12px rgba(36, 21, 38, 0.95);
 }
 
-/* Chapters float over the cubes, alternating sides, with gaps so the cubes get screen time too. */
+/* Chapters float over the dots, alternating sides, with gaps so the dots get screen time too. */
 .demo-panel {
   width: min(36rem, 100%);
   box-sizing: border-box;
@@ -1632,7 +1632,7 @@ body:has(.demo) .nav-dropdown > summary {
   display: none;
 }
 
-/* No WebGL: no cubes, so no need for the gaps either. */
+/* No WebGL: no dots, so no need for the gaps either. */
 html:not(.has-demo) .demo-panel {
   margin-bottom: 3rem;
 }

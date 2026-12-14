@@ -1,6 +1,6 @@
 # Landing page demo
 
-`demo.js` is the source for `/assets/landing-demo.js`, the cube thing on the home page.
+`demo.js` is the source for `/assets/landing-demo.js`, the dot thing on the home page.
 It imports three.js, so it gets bundled into one file. Folders starting with `_` are not published by Jekyll.
 
 Rebuild after editing:

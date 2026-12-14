@@ -1,7 +1,7 @@
-// Landing page tech demo: a few thousand cubes that rearrange themselves as you scroll.
+// Landing page tech demo: a few thousand dots that rearrange themselves as you scroll.
 // Source for /assets/landing-demo.js. Rebuild after editing (see _src/landing-demo/README.md).
 import {
-  WebGLRenderer, Scene, PerspectiveCamera, InstancedMesh, BoxGeometry, MeshStandardMaterial,
+  WebGLRenderer, Scene, PerspectiveCamera, InstancedMesh, IcosahedronGeometry, MeshStandardMaterial,
   HemisphereLight, DirectionalLight, PointLight, Color, Object3D, Vector3, Vector2, Raycaster,
   Plane, FogExp2, DynamicDrawUsage, SRGBColorSpace,
 } from "three";
@@ -39,7 +39,7 @@ function start() {
   const S = 0.5;                      // spacing
 
   const mesh = new InstancedMesh(
-    new BoxGeometry(S * 0.72, S * 0.72, S * 0.72),
+    new IcosahedronGeometry(S * 0.36, 1) // 80 triangles a dot: round enough, cheap enough,
     new MeshStandardMaterial({ roughness: 0.42, metalness: 0.15 }),
     N,
   );
@@ -53,7 +53,7 @@ function start() {
   const torch = new PointLight(0xf0a3bc, 30, 14, 1.6);
   scene.add(torch);
 
-  // Per-cube state.
+  // Per-dot state.
   const colourIndex = new Uint8Array(N);
   const base = Array.from({ length: N }, () => new Color());
   const pos = new Float32Array(N * 3);
@@ -72,7 +72,7 @@ function start() {
     pos[i * 3 + 2] = (Math.random() - 0.5) * 60;
   }
 
-  // ---- Formations. Each one returns a target position (and optionally rotation, scale, tint) per cube.
+  // ---- Formations. Each one returns a target position (and optionally rotation, scale, tint) per dot.
   const out = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, s: 1, tint: null, tintAmt: 0 };
   const spinY = (o, a) => { const c = Math.cos(a), s = Math.sin(a), x = o.x; o.x = x * c + o.z * s; o.z = -x * s + o.z * c; };
   const spinX = (o, a) => { const c = Math.cos(a), s = Math.sin(a), y = o.y; o.y = y * c - o.z * s; o.z = y * s + o.z * c; };
@@ -214,7 +214,7 @@ function start() {
     },
   };
 
-  // Widths that depend on how many cubes this device got.
+  // Widths that depend on how many dots this device got.
   F.screen.w = SW * S * 0.92 + 1;
   F.seats.w = 2.5 * Math.max(...seats.map((p) => Math.abs(p[0]))); // extra room: its outer ends are nearest the camera
 
@@ -245,7 +245,7 @@ function start() {
   const watch = () => { if (!queued) { queued = true; requestAnimationFrame(pick); } };
   addEventListener("scroll", watch, { passive: true });
 
-  // ---- Pointer: cubes near it get out of the way.
+  // ---- Pointer: dots near it get out of the way.
   const pointer = new Vector2(9, 9), ray = new Raycaster(), hit = new Vector3(), plane = new Plane();
   let pointerActive = false;
   addEventListener("pointermove", (e) => {
@@ -299,7 +299,7 @@ function start() {
       ray.setFromCamera(pointer, camera);
       plane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(tv).negate(), camLook);
       ray.ray.intersectPlane(plane, hit);
-      hit.x -= mesh.position.x; // cubes live in the mesh's space
+      hit.x -= mesh.position.x; // dots live in the mesh's space
       torch.position.copy(hit); torch.position.x += mesh.position.x; torch.position.addScaledVector(camera.getWorldDirection(tv), -2);
       torch.intensity += (30 - torch.intensity) * 0.1;
     } else {
@@ -336,7 +336,7 @@ function start() {
     if (hud) {
       fpsN++; fpsT += raw;
       if (fpsT > 0.5) { fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0;
-        hud.textContent = `${N.toLocaleString("en")} cubes · ${current.label}${still ? "" : ` · ${fps} fps`} · purpose: none`;
+        hud.textContent = `${N.toLocaleString("en")} dots · ${current.label}${still ? "" : ` · ${fps} fps`} · purpose: none`;
       }
     }
     if (!still) raf = requestAnimationFrame(frame);
@@ -345,12 +345,12 @@ function start() {
   resize();
   document.documentElement.classList.add("has-demo");
   pick(); // someone may arrive mid-page, from a #link or a reload
-  if (reduce && hud) hud.textContent = `${N.toLocaleString("en")} cubes · holding still, as requested`;
+  if (reduce && hud) hud.textContent = `${N.toLocaleString("en")} dots · holding still, as requested`;
 
-  // A button to stop the cubes, for anyone who finds them distracting. Starts as "stopped" if the OS asks for less motion.
+  // A button to stop the dots, for anyone who finds them distracting. Starts as "stopped" if the OS asks for less motion.
   const toggle = document.querySelector(".demo-toggle");
   const label = () => {
-    toggle.textContent = still ? "Start the cubes" : "Stop the cubes";
+    toggle.textContent = still ? "Start the dots" : "Stop the dots";
     toggle.setAttribute("aria-pressed", String(still));
   };
   if (toggle) {
@@ -360,7 +360,7 @@ function start() {
       still = !still;
       cancelAnimationFrame(raf); // never leave a second loop running
       label();
-      if (hud && still) hud.textContent = `${N.toLocaleString("en")} cubes · stopped`;
+      if (hud && still) hud.textContent = `${N.toLocaleString("en")} dots · stopped`;
       last = performance.now();
       frame();
     });
