@@ -214,7 +214,9 @@ function start() {
     },
   };
 
-  F.screen.w = SW * S * 0.92 + 1; // the screen's width depends on how many cubes this device got
+  // Widths that depend on how many cubes this device got.
+  F.screen.w = SW * S * 0.92 + 1;
+  F.seats.w = 2.5 * Math.max(...seats.map((p) => Math.abs(p[0]))); // extra room: its outer ends are nearest the camera
 
   // ---- Which formation is showing depends on which section is in the middle of the screen.
   let current = F.grid, side = 0.6;
@@ -266,7 +268,7 @@ function start() {
   let raf = 0, t = 0, last = performance.now(), fpsT = 0, fpsN = 0, fps = 60;
 
   function frame(now = performance.now()) {
-    const dt = Math.min((now - last) / 1000, 0.05);
+    const raw = (now - last) / 1000, dt = Math.min(raw, 0.05); // capped for animation, raw for the fps readout
     last = now;
     if (!still) t += dt;
 
@@ -328,7 +330,7 @@ function start() {
     renderer.render(scene, camera);
 
     if (hud) {
-      fpsN++; fpsT += dt;
+      fpsN++; fpsT += raw;
       if (fpsT > 0.5) { fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0;
         hud.textContent = `${N.toLocaleString("en")} cubes · ${current.label}${still ? "" : ` · ${fps} fps`} · purpose: none`;
       }
