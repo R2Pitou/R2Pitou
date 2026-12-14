@@ -39,7 +39,7 @@ function start() {
   const S = 0.5;                      // spacing
 
   const mesh = new InstancedMesh(
-    new IcosahedronGeometry(S * 0.36, 1) // 80 triangles a dot: round enough, cheap enough,
+    new IcosahedronGeometry(S * 0.36, 1), // 80 triangles a dot: round enough, cheap enough
     new MeshStandardMaterial({ roughness: 0.42, metalness: 0.15 }),
     N,
   );
