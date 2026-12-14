@@ -204,7 +204,7 @@ function start() {
       },
     },
     noise: {
-      label: "known issues", cam: [0, 3, 26], look: [0, 0, 0],
+      label: "patch notes", cam: [0, 3, 26], look: [0, 0, 0],
       at(i, t, o) {
         const p = scatter[i];
         o.x = p[0]; o.y = p[1] + Math.sin(t * 0.7 + seed[i] * 9) * 0.6; o.z = p[2];
