@@ -175,13 +175,15 @@ function start() {
       },
     },
     hole: {
-      label: "rabbit hole", w: 9, cam: [0, 0, 9], look: [0, 0, -12],
+      label: "rabbit hole", w: 9, cam: [0, 0, 9], look: [0, 0, -12], ink: true,
       at(i, t, o) {
         // A tunnel of rings going away from you, twisting. You can see the start. Not the end.
         const per = Math.round(Math.sqrt(N)), ring = Math.floor(i / per), k = i % per;
         const a = (k / per) * Math.PI * 2 + ring * 0.22 - t * 0.6;
         const r = 3.2 + Math.sin(ring * 0.35 - t * 1.2) * 0.25;
-        o.x = Math.cos(a) * r; o.y = Math.sin(a) * r; o.z = 4 - ring * 0.9;
+        // A little wobble per dot, so it looks drawn by hand rather than by a lathe.
+        const wob = (seed[i] - 0.5) * 0.35;
+        o.x = Math.cos(a) * (r + wob); o.y = Math.sin(a) * (r + wob); o.z = 4 - ring * 0.9;
       },
     },
     graph: {
@@ -320,6 +322,9 @@ function start() {
 
   const camPos = new Vector3(0, 30, 40), camLook = new Vector3(), tv = new Vector3();
   const tint = new Color(), rgb = { r: 0, g: 0, b: 0 };
+  // Ink mode (the rabbit hole): the page goes black and the dots go white, like the Executive Dysfunction comic.
+  const PURPLE = new Color(0x241526), BLACK = new Color(0x000000), PAPER = new Color(0xffffff), bgNow = new Color();
+  let ink = 0;
   let raf = 0, t = 0, last = performance.now(), fpsT = 0, fpsN = 0, fps = 60;
 
   function frame(now = performance.now()) {
@@ -341,6 +346,11 @@ function start() {
     const shift = Math.sign(side) * k * spread * camLen * back;
     // Thin the fog by the same amount, or a backed-off camera sees mostly fog.
     material.uniforms.uFog.value = 0.022 / back;
+    ink = still ? (current.ink ? 1 : 0) : ink + ((current.ink ? 1 : 0) - ink) * Math.min(1, dt * 3);
+    bgNow.copy(PURPLE).lerp(BLACK, ink);
+    renderer.setClearColor(bgNow);
+    bgNow.getRGB(rgb, SRGBColorSpace);
+    material.uniforms.uBg.value.set(rgb.r, rgb.g, rgb.b);
     tv.set(current.cam[0] * back + (pointerActive ? pointer.x * 1.2 : 0), current.cam[1] + (pointerActive ? pointer.y * 0.8 : 0), current.cam[2] * back);
     still ? camPos.copy(tv) : camPos.lerp(tv, 0.03);
     tv.set(...current.look);
@@ -378,6 +388,7 @@ function start() {
       posAttr.array[j] = pos[j]; posAttr.array[j + 1] = pos[j + 1]; posAttr.array[j + 2] = pos[j + 2];
       sizeAttr.array[i] = DOT * scl[i];
       if (out.tint) tint.copy(base[i]).lerp(out.tint, out.tintAmt); else tint.copy(base[i]);
+      if (ink > 0.001) tint.lerp(PAPER, ink);
       tint.getRGB(rgb, SRGBColorSpace);
       colAttr.array[j] = rgb.r; colAttr.array[j + 1] = rgb.g; colAttr.array[j + 2] = rgb.b;
     }
