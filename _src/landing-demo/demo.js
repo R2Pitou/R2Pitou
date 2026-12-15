@@ -188,7 +188,81 @@ function start() {
     ...Array.from({ length: outlineDots }, (_, k) => along(hare, k / outlineDots)),
     ...Array.from({ length: thighDots }, (_, k) => along(thigh, k / (thighDots - 1))),
   ];
-  const L = Math.floor(Math.cbrt(N));               // lattice side
+  // Governance: the web of things that can go wrong. Nodes scattered in a flattened ball, each tied to its
+  // nearest neighbours. The best-connected ones are controls (policy, identity, backups...) that hold the rest.
+  const NN = N > 2000 ? 64 : 40, rnd = (k) => { const x = Math.sin(k * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+  const webNodes = [], webEdges = [], webNbr = [];
+  for (let tries = 0; webNodes.length < NN && tries < 20000; tries++) {
+    const u = Math.random() * 2 - 1, th = Math.random() * Math.PI * 2, r = Math.cbrt(Math.random()), q = Math.sqrt(1 - u * u);
+    const p = [Math.cos(th) * q * r * 7.5, u * r * 4.6, Math.sin(th) * q * r * 3];
+    if (webNodes.every((n) => Math.hypot(n[0] - p[0], n[1] - p[1], n[2] - p[2]) > 1.25)) webNodes.push(p);
+  }
+  {
+    const seen = new Set();
+    webNodes.forEach((a, ai) => {
+      webNbr[ai] = webNbr[ai] || [];
+      webNodes.map((b, bi) => [bi, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])]).filter(([bi]) => bi !== ai)
+        .sort((x, y) => x[1] - y[1]).slice(0, 3).forEach(([bi]) => {
+          const key = Math.min(ai, bi) + ":" + Math.max(ai, bi);
+          if (seen.has(key)) return;
+          seen.add(key); webEdges.push([ai, bi]);
+          webNbr[ai].push(bi); (webNbr[bi] = webNbr[bi] || []).push(ai);
+        });
+    });
+  }
+  const webControl = new Uint8Array(webNodes.length);
+  webNodes.map((_, n) => [n, webNbr[n].length]).sort((a, b) => b[1] - a[1]).slice(0, Math.round(webNodes.length * 0.18)).forEach(([n]) => { webControl[n] = 1; });
+  // Each dot: [node or -1, edge or -1, offset x, offset y, offset z or position along the edge].
+  const web = [];
+  {
+    const f = N / 2304, per = [Math.max(3, Math.round(8 * f)), Math.max(5, Math.round(16 * f))];
+    webNodes.forEach((_, n) => {
+      const c = webControl[n], k0 = per[c], r = c ? 0.3 : 0.2;
+      for (let k = 0; k < k0; k++) {
+        const u = Math.random() * 2 - 1, th = Math.random() * Math.PI * 2, d = Math.cbrt(Math.random()) * r, q = Math.sqrt(1 - u * u);
+        web.push([n, -1, Math.cos(th) * q * d, Math.sin(th) * q * d, u * d]);
+      }
+    });
+    const lens = webEdges.map(([a, b]) => Math.hypot(...webNodes[a].map((v, j) => v - webNodes[b][j])));
+    const total = lens.reduce((q, l) => q + l, 0), spare = N - web.length;
+    webEdges.forEach((_, e) => {
+      const n = Math.floor((lens[e] / total) * spare);
+      for (let k = 1; k <= n; k++) web.push([-1, e, 0, 0, 0.12 + 0.76 * (k / (n + 1))]);
+    });
+    while (web.length < N) web.push(web[web.length % webNodes.length]);
+  }
+  // What goes wrong, one thing at a time. All real, more or less.
+  const WRONG = [
+    "former staff account, still active", "20,000 files downloaded after the last day", "OAuth app wants the whole Drive",
+    "shared with anyone with the link", "backup never tested", "vendor never signed the data agreement",
+    "parent asks where the privacy policy is", "ghost account from 2020", "Telegram session never logged out",
+    "ransomware on a teacher drive", "custom emoji of a dictator", "Dave is on holiday",
+  ];
+  const WEB_P = 3.4;                                       // seconds per thing going wrong
+  const webNow = new Float32Array(webNodes.length * 3);   // node positions this frame
+  const webHit = new Float32Array(webNodes.length);       // 1 failing, 0.5 next to it, 0 fine
+  let webT = -1;
+  function webFrame(t) {
+    if (t === webT) return;
+    webT = t;
+    const k = Math.floor(t / WEB_P), ph = (t / WEB_P) % 1;
+    let bad = Math.floor(rnd(k) * webNodes.length);
+    for (let j = 0; webControl[bad] && j < webNodes.length; j++) bad = (bad + 1) % webNodes.length; // controls don't fail; that's the point
+    const pull = Math.sin(Math.min(1, ph / 0.6) * Math.PI);  // out, then back
+    webHit.fill(0);
+    webNodes.forEach((p, n) => {
+      const b = Math.sin(t * 0.7 + n) * 0.08;               // everything breathes a little
+      let x = p[0], y = p[1] + b, z = p[2];
+      if (n === bad) {
+        const l = Math.hypot(x, y, z) || 1;
+        x += (x / l) * pull * 1.3; y += (y / l) * pull * 1.3; z += (z / l) * pull * 1.3;
+        webHit[n] = pull;
+      }
+      webNow[n * 3] = x; webNow[n * 3 + 1] = y; webNow[n * 3 + 2] = z;
+    });
+    // It spreads one hop, to anything that isn't a control. Controls light up instead: they caught it.
+    webNbr[bad].forEach((m) => { webHit[m] = webControl[m] ? -pull : Math.max(webHit[m], pull * 0.5 * Math.max(0, Math.min(1, (ph - 0.12) / 0.2))); });
+  }
   const scatter = Array.from({ length: N }, () => {
     const u = Math.random() * 2 - 1, th = Math.random() * Math.PI * 2, r = 5 + Math.cbrt(Math.random()) * 11;
     const q = Math.sqrt(1 - u * u);
@@ -209,7 +283,7 @@ function start() {
   for (let i = 0; i < N; i++) ringSlot[i] = ringCount[colourIndex[i]]++;
 
   const ALERT = new Color(0x8dff4a), CURTAIN = new Color(0x8e1f3f), WHITE = new Color(0xf3ece0);
-  const PINK = new Color(0xff6989), PALE = new Color(0xf0a3bc), TEAL = new Color(0x006767), GREY = new Color(0x6f6f6f);
+  const PINK = new Color(0xff6989), PALE = new Color(0xf0a3bc), TEAL = new Color(0x006767), MINT = new Color(0xbfd8bf), GREY = new Color(0x6f6f6f);
   const tmpC = new Color();
 
   const F = {
@@ -281,13 +355,28 @@ function start() {
         if (p[4] <= front) { o.tint = PINK; o.tintAmt = 1; o.s *= 1.35; } else { o.tint = TEAL; o.tintAmt = 0.85; }
       },
     },
-    lattice: {
-      label: "boring, on purpose", w: 11, cam: [10, 7, 14], look: [0, 0, 0],
+    web: {
+      cam: [0, 1, 22], look: [0, 0, 0], w: 20,
+      get label() { return `holding · caught: ${WRONG[Math.floor(t / WEB_P) % WRONG.length]}`; },
       at(i, t, o) {
-        if (i >= L * L * L) { o.x = o.y = o.z = 0; o.s = 0; return; }
-        o.x = ((i % L) - L / 2 + 0.5) * S; o.y = ((Math.floor(i / L) % L) - L / 2 + 0.5) * S; o.z = (Math.floor(i / L / L) - L / 2 + 0.5) * S;
-        spinY(o, t * 0.12);
-        o.ry = t * 0.12;
+        webFrame(t);
+        const [n, e, a, b, c] = web[i];
+        let hit;
+        if (n >= 0) {
+          o.x = webNow[n * 3] + a; o.y = webNow[n * 3 + 1] + b; o.z = webNow[n * 3 + 2] + c;
+          o.s = webControl[n] ? 0.95 : 0.7; hit = webHit[n];
+        } else {
+          const [p, q] = webEdges[e];
+          o.x = webNow[p * 3] + (webNow[q * 3] - webNow[p * 3]) * c;
+          o.y = webNow[p * 3 + 1] + (webNow[q * 3 + 1] - webNow[p * 3 + 1]) * c;
+          o.z = webNow[p * 3 + 2] + (webNow[q * 3 + 2] - webNow[p * 3 + 2]) * c;
+          o.s = 0.32; hit = Math.max(webHit[p], webHit[q]) * 0.7;
+        }
+        spinY(o, Math.sin(t * 0.1) * 0.5);
+        // Calm is teal and quiet. Trouble is pink. A control that caught something goes pale green and grows.
+        if (hit > 0.02) { o.tint = PINK; o.tintAmt = Math.min(1, hit * 1.4); o.s *= 1 + hit * 0.5; }
+        else if (hit < -0.02) { o.tint = MINT; o.tintAmt = Math.min(1, -hit * 1.4); o.s *= 1 - hit * 0.6; }
+        else { o.tint = n >= 0 && webControl[n] ? MINT : TEAL; o.tintAmt = 0.85; }
       },
     },
     seats: {

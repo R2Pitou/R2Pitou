@@ -1419,6 +1419,14 @@ body:has(.demo) .nav-dropdown > summary {
   font-size: 1rem;
 }
 
+.demo-defs dt a {
+  color: inherit;
+  font-size: 1.25rem;
+  line-height: 1.2;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
 .demo-links {
   display: flex;
   flex-wrap: wrap;
