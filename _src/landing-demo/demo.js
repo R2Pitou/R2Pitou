@@ -104,10 +104,38 @@ function start() {
   const spinX = (o, a) => { const c = Math.cos(a), s = Math.sin(a), y = o.y; o.y = y * c - o.z * s; o.z = y * s + o.z * c; };
 
   // Precomputed layouts.
-  const fib = [];                                   // sphere
-  for (let i = 0; i < N; i++) {
-    const y = 1 - (i / (N - 1)) * 2, r = Math.sqrt(1 - y * y), th = i * 2.399963;
-    fib.push([Math.cos(th) * r, y, Math.sin(th) * r]);
+  // The malware graph from the Salary Day Trojan postmortem: one infected file in the middle, five branches
+  // out to small nodes, each node a little cluster of dots fanned around its branch end, like the screenshot.
+  // Each entry is [x, y, z, hops from the middle, visible]. Dots the graph doesn't need sit hidden in the middle.
+  const BRANCHES = [
+    { at: [1.4, 5.0], nodes: 18 },   // dropped files
+    { at: [-3.8, 2.8], nodes: 6 },   // bundled files
+    { at: [-4.6, -2.0], nodes: 8 },  // contacted IPs
+    { at: [0.2, -5.2], nodes: 10 },  // contacted domains
+    { at: [3.4, -3.8], nodes: 6 },   // contacted URLs
+  ];
+  const graph = [];
+  {
+    const disc = (k, r) => { const a = k * 2.399963, d = Math.sqrt(k) * r; return [Math.cos(a) * d, Math.sin(a) * d]; };
+    const node = N > 2000 ? 19 : 7, nodeR = N > 2000 ? 0.085 : 0.12; // dots per node, spacing inside a node
+    const put = (x, y, hops) => { if (graph.length < N) graph.push([x, y, (Math.random() - 0.5) * 0.3, hops, 1]); };
+    for (let k = 0; k < node * 3; k++) { const [x, y] = disc(k, nodeR); put(x, y, 0); }          // the infected file
+    BRANCHES.forEach((b) => {
+      const len = Math.hypot(...b.at), ux = b.at[0] / len, uy = b.at[1] / len, steps = Math.round(len / 0.16);
+      for (let k = 1; k < steps; k++) put(b.at[0] * k / steps, b.at[1] * k / steps, k / steps);  // the line
+      for (let k = 0; k < node; k++) { const [x, y] = disc(k, nodeR); put(b.at[0] + x, b.at[1] + y, 1); } // branch hub
+      // Nodes fan out past the hub, in arcs facing away from the middle.
+      const out = Math.atan2(uy, ux);
+      for (let n = 0, row = 0, placed = 0; placed < b.nodes; row++) {
+        const r = 1.0 + row * 0.75, fit = Math.max(3, Math.floor((r * 2.6) / 0.75)), count = Math.min(fit, b.nodes - placed);
+        for (let m = 0; m < count; m++, placed++) {
+          const a = out + (count === 1 ? 0 : (m / (count - 1) - 0.5) * 2.6);
+          const cx = b.at[0] + Math.cos(a) * r, cy = b.at[1] + Math.sin(a) * r;
+          for (let k = 0; k < node; k++) { const [x, y] = disc(k, nodeR); put(cx + x, cy + y, 1.2 + row * 0.2); }
+        }
+      }
+    });
+    while (graph.length < N) graph.push([0, 0, 0, 0, 0]);
   }
   const L = Math.floor(Math.cbrt(N));               // lattice side
   const scatter = Array.from({ length: N }, () => {
@@ -155,18 +183,17 @@ function start() {
         if (g === 4) { o.tint = ALERT; o.tintAmt = 0.35 + 0.35 * Math.sin(t * 3); }
       },
     },
-    sphere: {
-      label: "incident", w: 15, cam: [0, 3, 22], look: [0, 0, 0],
+    graph: {
+      label: "incident", w: 19, cam: [0, 0.5, 21], look: [0, 0, 0],
       at(i, t, o) {
-        const p = fib[i], r = 7;
-        o.x = p[0] * r; o.y = p[1] * r; o.z = p[2] * r;
-        spinY(o, t * 0.18);
-        // Something spreads across the surface, then gets cleaned up. Repeat.
-        const cyc = (t * 0.16) % 1, front = Math.acos(p[0] * 0.3 + p[1] * 0.9 + p[2] * 0.3) / Math.PI;
-        const infected = cyc < 0.6 ? front < cyc / 0.6 : front > (cyc - 0.6) / 0.4;
-        o.tint = ALERT; o.tintAmt = infected ? 0.85 : 0;
-        o.s = infected ? 1.15 : 1;
-        o.rx = infected ? t * 2 + seed[i] * 6 : 0;
+        const p = graph[i];
+        o.x = p[0]; o.y = p[1]; o.z = p[2]; o.s = p[4];
+        spinY(o, Math.sin(t * 0.25) * 0.35);
+        // The infection runs out from the middle along every branch, then gets cleaned up the same way. Repeat.
+        const cyc = (t * 0.12) % 1, reach = 1.5;
+        const infected = cyc < 0.55 ? p[3] <= (cyc / 0.55) * reach : p[3] > ((cyc - 0.55) / 0.45) * reach;
+        o.tint = ALERT; o.tintAmt = infected ? 0.9 : 0;
+        if (infected) o.s *= 1.3;
       },
     },
     lattice: {
