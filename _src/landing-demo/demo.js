@@ -1,5 +1,6 @@
 // Landing page tech demo: a few thousand dots that rearrange themselves as you scroll.
 // Source for /assets/landing-demo.js. Rebuild after editing (see _src/landing-demo/README.md).
+import { VT_NODES, VT_LINKS } from "./vt-graph.js";
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Points, BufferGeometry, BufferAttribute, ShaderMaterial,
   Color, Vector3, Vector2, Raycaster, DynamicDrawUsage, SRGBColorSpace,
@@ -105,36 +106,29 @@ function start() {
   const spinX = (o, a) => { const c = Math.cos(a), s = Math.sin(a), y = o.y; o.y = y * c - o.z * s; o.z = y * s + o.z * c; };
 
   // Precomputed layouts.
-  // Salary day: five campuses, each a loose ball of people, all joined to one front-desk Telegram account in
-  // the middle by the groups it was in. The infection goes out along those groups: everyone it reaches gets the
-  // file, a few of them open it. Each entry is [x, y, z, hops from the front desk, opened it].
-  const CAMPUSES = 5, CAMPUS_R = 5.6, BALL = 1.5;
-  const trust = [];
+  // The Salary Day Trojan campaign, drawn from B's VirusTotal graph (vt-graph.js, VirusTotal's own layout):
+  // the collection, its five samples, and what each one dropped, bundled and phoned home to.
+  // Each entry is [x, y, z, sample it belongs to (-1 none), hops from that sample, kind].
+  const vt = [];
   {
-    const spoke = Math.floor(N * 0.016), hub = 12;
-    const ball = Math.floor((N - hub - CAMPUSES * spoke) / CAMPUSES);
-    for (let k = 0; k < hub; k++) {                                     // the front-desk account
-      const a = k * 2.399963, d = Math.sqrt(k) * 0.09;
-      trust.push([Math.cos(a) * d, Math.sin(a) * d, 0, 0, 1]);
-    }
-    for (let c = 0; c < CAMPUSES; c++) {
-      const a = Math.PI / 2 + (c / CAMPUSES) * Math.PI * 2, ux = Math.cos(a) * 0.85, uy = Math.sin(a); // a bit narrow, so it clears the card
-      const len = CAMPUS_R - BALL;
-      for (let k = 1; k <= spoke; k++) {                                // the group chats, as a dotted line
-        const f = k / (spoke + 1);
-        trust.push([ux * len * f, uy * len * f, 0, len * f, 0]);
+    const f = N / 2304, per = [24, 16, 6, 5].map((n) => Math.max(2, Math.round(n * f))), rad = [0.26, 0.2, 0.11, 0.09];
+    const disc = (k, r) => { const a = k * 2.399963, d = Math.sqrt(k / 8) * r; return [Math.cos(a) * d, Math.sin(a) * d]; };
+    VT_NODES.forEach(([x, y, kind, owner, hops]) => {
+      for (let k = 0; k < per[kind]; k++) { const [dx, dy] = disc(k, rad[kind]); vt.push([x + dx, y + dy, (Math.random() - 0.5) * 0.3, owner, hops, kind]); }
+    });
+    const lens = VT_LINKS.map(([a, b]) => Math.hypot(VT_NODES[a][0] - VT_NODES[b][0], VT_NODES[a][1] - VT_NODES[b][1]));
+    const total = lens.reduce((q, l) => q + l, 0), spare = N - vt.length;
+    VT_LINKS.forEach(([a, b], li) => {
+      const A = VT_NODES[a], B = VT_NODES[b], n = Math.floor((lens[li] / total) * spare);
+      const owner = B[3] >= 0 ? B[3] : A[3], h0 = B[3] === owner ? B[4] - 1 : A[4];
+      for (let k = 1; k <= n; k++) {
+        const u = 0.08 + 0.84 * (k / (n + 1));                         // leave a gap at each end, so nodes read as nodes
+        vt.push([A[0] + (B[0] - A[0]) * u, A[1] + (B[1] - A[1]) * u, 0, owner, h0 + u, 4]);
       }
-      const ex = ux * len, ey = uy * len;                               // where the file arrives at this campus
-      for (let k = 0; k < ball; k++) {                                  // the people
-        const u = Math.random() * 2 - 1, th = Math.random() * Math.PI * 2, r = Math.cbrt(Math.random()) * BALL, q = Math.sqrt(1 - u * u);
-        const x = ux * CAMPUS_R + Math.cos(th) * q * r, y = uy * CAMPUS_R + Math.sin(th) * q * r, z = u * r;
-        trust.push([x, y, z, len + Math.hypot(x - ex, y - ey, z) * 1.3, Math.random() < 0.1 ? 1 : 0]);
-      }
-    }
-    while (trust.length < N) { const p = trust[trust.length - 1]; trust.push([p[0], p[1], p[2], p[3], 0]); }
+    });
+    while (vt.length < N) { const p = vt[vt.length % 136]; vt.push([p[0], p[1], p[2], p[3], p[4], p[5]]); }
   }
-  // How far the file has to travel to reach the far side of every campus, plus a little so it finishes.
-  const trustReach = Math.max(...trust.map((p) => p[3])) + 0.05;
+  const vtDepth = Math.max(...VT_NODES.map((n) => n[4])) + 1;
   // The rabbit hole, as drawn on page 2 of the Executive Dysfunction pamphlet: a chalk U in the dark,
   // somebody at the bottom with a laptop, and the Hyperfocus Hare outside, paying full attention. There are no cats.
   // Paths are polylines; dots are spread along them by length.
@@ -269,19 +263,22 @@ function start() {
         o.tint = GREY; o.tintAmt = seed[i] * seed[i] * 0.5;
       },
     },
-    trust: {
-      label: "views: 19.3K", w: 26, cam: [0, 0.5, 22], look: [0, 0, 0],
+    vt: {
+      label: "sleepers: unknown", w: 28, cam: [0, 0, 22], look: [0, 0, 0],
       at(i, t, o) {
-        const p = trust[i];
-        o.x = p[0]; o.y = p[1]; o.z = p[2];
-        o.s = p[3] === 0 ? 0.9 : p[3] < CAMPUS_R - BALL ? 0.45 : 0.75;
-        spinY(o, Math.sin(t * 0.2) * 0.4); spinX(o, -0.25);
-        // The file goes out from the front desk through every group, then the clean-up follows it out. Repeat.
-        const cyc = (t * 0.09) % 1;
-        const got = cyc < 0.55 ? p[3] <= (cyc / 0.55) * trustReach : p[3] > ((cyc - 0.55) / 0.45) * trustReach;
-        // Teal until the file arrives; pale pink for got it, Berlin Pink (and bigger) for opened it.
-        o.tint = got ? (p[4] ? PINK : PALE) : TEAL; o.tintAmt = got ? 1 : 0.85;
-        if (got && p[4]) o.s *= 1.7;
+        const p = vt[i];
+        o.x = p[0] - 1.2; o.y = p[1]; o.z = p[2]; // VirusTotal's layout leans right; lean it back, away from the card
+        o.s = [1.1, 1.0, 0.7, 0.6, 0.38][p[5]];
+        spinY(o, Math.sin(t * 0.15) * 0.3);
+        // Every few months another hijacked account sends another file. Each sample goes off in turn and its
+        // branch lights up from the sample outward; the earlier ones stay pale pink, because they never really leave.
+        // Then the page pretends it's all over and starts again.
+        const u = (t / 24) % 1, s = p[3];
+        const fired = s >= 0 && u < 0.9 ? Math.floor(u / 0.17) : -1;   // the most recent sample to go off
+        if (s < 0 || s > fired) { o.tint = TEAL; o.tintAmt = p[5] === 0 ? 0.2 : 0.85; return; }
+        if (s < fired) { o.tint = PALE; o.tintAmt = 0.8; return; }
+        const front = ((u - s * 0.17) / 0.12) * vtDepth;
+        if (p[4] <= front) { o.tint = PINK; o.tintAmt = 1; o.s *= 1.35; } else { o.tint = TEAL; o.tintAmt = 0.85; }
       },
     },
     lattice: {
