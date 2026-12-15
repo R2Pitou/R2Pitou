@@ -445,6 +445,7 @@ function start() {
     still ? camLook.copy(tv) : camLook.lerp(tv, 0.04);
     camera.position.copy(camPos);
     camera.lookAt(camLook);
+    camera.updateMatrixWorld(); // the pointer ray below needs the new orientation, not last frame's
 
     mesh.position.x = still ? shift : mesh.position.x + (shift - mesh.position.x) * 0.04;
 
