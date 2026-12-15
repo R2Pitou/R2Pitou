@@ -29,8 +29,9 @@ function start() {
   const scene = new Scene();
   const camera = new PerspectiveCamera(45, 1, 0.1, 200);
 
-  // The four colours from the open colour-names list, plus the site's gold.
-  const PALETTE = [0x006767, 0xff6989, 0xf0a3bc, 0xbfd8bf, 0xd8c39e];
+  // The four colours named in the open colour-names list, and nothing else:
+  // Teal Beak, Berlin Pink, Alien Conspiracy Pink, Thistleberry Green.
+  const PALETTE = [0x006767, 0xff6989, 0xf0a3bc, 0xbfd8bf];
 
   const C = small ? 36 : 48;          // the hero grid is C x C
   const N = C * C;
@@ -216,15 +217,15 @@ function start() {
       },
     },
     rings: {
-      label: "4 named colours", w: 15, cam: [0, 2, 24], look: [0, 0, 0],
+      label: "4 named colours", w: 18, cam: [0, 2, 24], look: [0, 0, 0],
       at(i, t, o) {
         const c = colourIndex[i], n = ringCount[c], a = ringSlot[i] * 2.399963, b = ringSlot[i] / n * Math.PI * 2;
         const R = 2.6, r = 0.55;
         o.x = (R + r * Math.cos(a)) * Math.cos(b); o.y = (R + r * Math.cos(a)) * Math.sin(b); o.z = r * Math.sin(a);
         spinX(o, t * 0.5 + c * 1.1); spinY(o, t * 0.35 + c * 1.3);
-        // Five rings (four named colours and the gold) in a loose circle, bobbing.
+        // Four rings, one per named colour, in a loose circle, bobbing.
         const ca = (c / PALETTE.length) * Math.PI * 2 + t * 0.15;
-        o.x += Math.cos(ca) * 4.4; o.y += Math.sin(ca) * 4.4 + Math.sin(t * 0.8 + c) * 0.4;
+        o.x += Math.cos(ca) * 3.8; o.y += Math.sin(ca) * 3.8 + Math.sin(t * 0.8 + c) * 0.4;
         o.ry = b;
       },
     },
