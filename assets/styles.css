@@ -1686,7 +1686,7 @@ html:not(.has-demo) .demo-hero {
   padding: 3rem 0;
 }
 
-html.no-webgl .demo-hud {
+html:not(.has-demo) .demo-hud {
   display: none;
 }
 
