@@ -27,16 +27,31 @@ image_alt: On a stage set with a gramophone and patterned wallpaper, Arttu loung
     For an illustrated pamphlet, see <a href="https://drive.google.com/file/d/11EopBMaKNknAAt27nWVXObb8w0G8vU-8/view?usp=sharing">Executive Dysfunction by Autistic ADHD.pdf</a></p>
   </section>
 
-  <section class="demo-panel demo-right" data-shape="graph" aria-labelledby="ch-security">
+  <section class="demo-panel demo-right demo-tg" data-shape="trust" aria-labelledby="ch-security">
     <p class="demo-num">02 · Security</p>
-    <h2 id="ch-security">Things went wrong. I cleaned up.</h2>
-    <p>On salary day, malware spread through staff Telegram chats across several campuses. I contained it, cleaned it up, and spent the next eight hours helping the staff, students and parents it hit. It was not a relaxing salary day.</p>
-    <ul>
-      <li>Investigated two data breaches and limited the damage</li>
-      <li>Turned on two-factor sign-in for every admin account</li>
-      <li>Kept watching the admin audit logs, because someone has to</li>
-    </ul>
-    <figure><img src="{{ '/articles/security/salary-day-trojan/hero.png' | relative_url }}" alt="A malware analysis graph: one infected file branching out to dropped files, contacted IP addresses, domains and URLs." loading="lazy"></figure>
+    <h2 id="ch-security">The Salary Day Trojan</h2>
+    <p>16:47. The front-desk Telegram account sent everyone a payslip. In Vietnamese. As an .exe. It was not salary day. One of the first victims was the accounting department.</p>
+    <div class="tg" role="log" aria-label="Telegram messages from 25 November 2025, as quoted in the postmortem">
+      <p class="tg-pill">November 25</p>
+      <div class="tg-msg tg-in tg-file">
+        <p class="tg-fwd">Forwarded from work group</p>
+        <div class="tg-doc">
+          <span class="tg-icon" aria-hidden="true"></span>
+          <span><strong>Lương tháng 11 + hoa hồng.exe</strong><span class="tg-size">1.7 MB</span></span>
+        </div>
+        <p class="tg-meta"><span aria-label="viewed">👁</span> 19.3K · 16:47</p>
+      </div>
+      <p class="tg-msg tg-out">what is this? <span class="tg-meta">16:48</span></p>
+      <p class="tg-msg tg-out">DO NOT OPEN THE FILE <span class="tg-meta">16:50</span></p>
+      <p class="tg-msg tg-in">I accidentally click on the link <span class="tg-meta">18:42</span></p>
+      <p class="tg-msg tg-in">My mom tap on the virus link <span class="tg-meta">19:16</span></p>
+      <p class="tg-msg tg-out">Did you click the file? <span class="tg-meta">21:04</span></p>
+      <p class="tg-msg tg-in">Nope <span class="tg-meta">21:39</span></p>
+      <p class="tg-msg tg-out">Nope? 😂 <span class="tg-meta">21:40</span></p>
+      <p class="tg-pill">01:00 · last message answered</p>
+      <p class="tg-pill">08:30 · still writing ADB scripts for the 9:00 tablet demo</p>
+    </div>
+    <p>Twenty-one minutes after the file arrived, a warning went out in Khmer and English. After that it was mostly the above until 1 AM.</p>
     <p class="demo-links"><a href="{{ '/security/salary-day-trojan/' | relative_url }}">Salary Day Trojan postmortem</a> <a href="{{ '/security/' | relative_url }}">Security portfolio</a></p>
   </section>
 
@@ -159,4 +174,12 @@ document.querySelectorAll(".demo-video").forEach(btn => btn.addEventListener("cl
   wrap.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${btn.dataset.video}?autoplay=1&rel=0" title="${btn.dataset.title}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
   btn.replaceWith(wrap);
 }));
+// The Salary Day chat arrives a message at a time as you scroll, unless motion is turned down.
+if ("IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  document.documentElement.classList.add("tg-anim");
+  const seen = new IntersectionObserver((entries) => entries.forEach((e) => {
+    if (e.isIntersecting) { e.target.classList.add("seen"); seen.unobserve(e.target); }
+  }), { rootMargin: "0px 0px -12% 0px" });
+  document.querySelectorAll(".tg > *").forEach((m) => seen.observe(m));
+}
 </script>

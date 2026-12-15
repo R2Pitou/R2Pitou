@@ -1632,6 +1632,109 @@ body:has(.demo) .nav-dropdown > summary {
   display: none;
 }
 
+/* Salary day: the card quotes the Telegram chat from that evening. Neutral greys plus the site's own colours. */
+.tg {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin: 1.2rem 0 1.4rem;
+  padding: 1rem 0.9rem;
+  border-radius: 14px;
+  background: #1c1c1e;
+  font-family: "Kantumruy Pro", "Noto Sans Khmer", sans-serif;
+  font-size: 0.95rem;
+  line-height: 1.35;
+}
+
+.tg p {
+  margin: 0;
+}
+
+.tg-pill {
+  align-self: center;
+  max-width: 90%;
+  padding: 0.2rem 0.75rem;
+  border-radius: 999px;
+  background: #2c2c2e;
+  color: #c7c7cc;
+  font-size: 0.78rem;
+  text-align: center;
+}
+
+.tg-msg {
+  max-width: 82%;
+  padding: 0.45rem 0.7rem;
+  border-radius: 14px;
+  color: #f2f2f2;
+}
+
+.tg-in {
+  align-self: flex-start;
+  border-bottom-left-radius: 4px;
+  background: #2c2c2e;
+}
+
+.tg-out {
+  align-self: flex-end;
+  border-bottom-right-radius: 4px;
+  background: #006767;
+}
+
+.tg-meta {
+  margin-left: 0.5rem;
+  color: rgba(242, 242, 242, 0.55);
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+.tg-file .tg-meta {
+  display: block;
+  margin: 0.2rem 0 0;
+  text-align: right;
+}
+
+.tg-fwd {
+  margin-bottom: 0.4rem !important;
+  color: #f0a3bc;
+  font-size: 0.85rem;
+}
+
+.tg-doc {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.tg-doc strong {
+  display: block;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.tg-size {
+  color: rgba(242, 242, 242, 0.55);
+  font-size: 0.8rem;
+}
+
+.tg-icon {
+  flex: none;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 50%;
+  background: #f0a3bc url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%231c1c1e' d='M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm7 1.5V9h4.5'/%3E%3C/svg%3E") no-repeat center / 55%;
+}
+
+.tg-anim .tg > * {
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+.tg-anim .tg > .seen {
+  opacity: 1;
+  transform: none;
+}
+
 /* The rabbit hole section follows page 2 of the Executive Dysfunction pamphlet: black, with a grey fade at the top. */
 .demo-ink {
   border: 0;

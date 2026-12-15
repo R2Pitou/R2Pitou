@@ -105,41 +105,36 @@ function start() {
   const spinX = (o, a) => { const c = Math.cos(a), s = Math.sin(a), y = o.y; o.y = y * c - o.z * s; o.z = y * s + o.z * c; };
 
   // Precomputed layouts.
-  // The malware graph from the Salary Day Trojan postmortem: one infected file in the middle, five branches
-  // out to small nodes, each node a little cluster of dots fanned around its branch end, like the screenshot.
-  // Each entry is [x, y, z, hops from the middle, visible]. Dots the graph doesn't need sit hidden in the middle.
-  const BRANCHES = [
-    { at: [1.4, 5.0], nodes: 18 },   // dropped files
-    { at: [-3.8, 2.8], nodes: 6 },   // bundled files
-    { at: [-4.6, -2.0], nodes: 8 },  // contacted IPs
-    { at: [0.2, -5.2], nodes: 10 },  // contacted domains
-    { at: [3.4, -3.8], nodes: 6 },   // contacted URLs
-  ];
-  const graph = [];
+  // Salary day: five campuses, each a loose ball of people, all joined to one front-desk Telegram account in
+  // the middle by the groups it was in. The infection goes out along those groups: everyone it reaches gets the
+  // file, a few of them open it. Each entry is [x, y, z, hops from the front desk, opened it].
+  const CAMPUSES = 5, CAMPUS_R = 5.6, BALL = 1.5;
+  const trust = [];
   {
-    const disc = (k, r) => { const a = k * 2.399963, d = Math.sqrt(k) * r; return [Math.cos(a) * d, Math.sin(a) * d]; };
-    const node = N > 2000 ? 19 : 7, nodeR = N > 2000 ? 0.085 : 0.12; // dots per node, spacing inside a node
-    const put = (x, y, hops) => { if (graph.length < N) graph.push([x, y, (Math.random() - 0.5) * 0.3, hops, 1]); };
-    for (let k = 0; k < node * 3; k++) { const [x, y] = disc(k, nodeR); put(x, y, 0); }          // the infected file
-    BRANCHES.forEach((b) => {
-      const len = Math.hypot(...b.at), ux = b.at[0] / len, uy = b.at[1] / len, steps = Math.round(len / 0.16);
-      for (let k = 1; k < steps; k++) put(b.at[0] * k / steps, b.at[1] * k / steps, k / steps);  // the line
-      for (let k = 0; k < node; k++) { const [x, y] = disc(k, nodeR); put(b.at[0] + x, b.at[1] + y, 1); } // branch hub
-      // Nodes fan out past the hub, in arcs facing away from the middle.
-      const out = Math.atan2(uy, ux);
-      for (let n = 0, row = 0, placed = 0; placed < b.nodes; row++) {
-        const r = 1.0 + row * 0.75, fit = Math.max(3, Math.floor((r * 2.6) / 0.75)), count = Math.min(fit, b.nodes - placed);
-        for (let m = 0; m < count; m++, placed++) {
-          const a = out + (count === 1 ? 0 : (m / (count - 1) - 0.5) * 2.6);
-          const cx = b.at[0] + Math.cos(a) * r, cy = b.at[1] + Math.sin(a) * r;
-          for (let k = 0; k < node; k++) { const [x, y] = disc(k, nodeR); put(cx + x, cy + y, 1.2 + row * 0.2); }
-        }
+    const spoke = Math.floor(N * 0.016), hub = 12;
+    const ball = Math.floor((N - hub - CAMPUSES * spoke) / CAMPUSES);
+    for (let k = 0; k < hub; k++) {                                     // the front-desk account
+      const a = k * 2.399963, d = Math.sqrt(k) * 0.09;
+      trust.push([Math.cos(a) * d, Math.sin(a) * d, 0, 0, 1]);
+    }
+    for (let c = 0; c < CAMPUSES; c++) {
+      const a = Math.PI / 2 + (c / CAMPUSES) * Math.PI * 2, ux = Math.cos(a) * 0.85, uy = Math.sin(a); // a bit narrow, so it clears the card
+      const len = CAMPUS_R - BALL;
+      for (let k = 1; k <= spoke; k++) {                                // the group chats, as a dotted line
+        const f = k / (spoke + 1);
+        trust.push([ux * len * f, uy * len * f, 0, len * f, 0]);
       }
-    });
-    while (graph.length < N) graph.push([0, 0, 0, 0, 0]);
+      const ex = ux * len, ey = uy * len;                               // where the file arrives at this campus
+      for (let k = 0; k < ball; k++) {                                  // the people
+        const u = Math.random() * 2 - 1, th = Math.random() * Math.PI * 2, r = Math.cbrt(Math.random()) * BALL, q = Math.sqrt(1 - u * u);
+        const x = ux * CAMPUS_R + Math.cos(th) * q * r, y = uy * CAMPUS_R + Math.sin(th) * q * r, z = u * r;
+        trust.push([x, y, z, len + Math.hypot(x - ex, y - ey, z) * 1.3, Math.random() < 0.1 ? 1 : 0]);
+      }
+    }
+    while (trust.length < N) { const p = trust[trust.length - 1]; trust.push([p[0], p[1], p[2], p[3], 0]); }
   }
-  // How far the infection has to travel to reach the outermost node, plus a little so it finishes.
-  const graphReach = Math.max(...graph.map((p) => p[3])) + 0.05;
+  // How far the file has to travel to reach the far side of every campus, plus a little so it finishes.
+  const trustReach = Math.max(...trust.map((p) => p[3])) + 0.05;
   // The rabbit hole, as drawn on page 2 of the Executive Dysfunction pamphlet: a chalk U in the dark,
   // somebody at the bottom with a laptop, and the Hyperfocus Hare outside, paying full attention. There are no cats.
   // Paths are polylines; dots are spread along them by length.
@@ -220,7 +215,7 @@ function start() {
   for (let i = 0; i < N; i++) ringSlot[i] = ringCount[colourIndex[i]]++;
 
   const ALERT = new Color(0x8dff4a), CURTAIN = new Color(0x8e1f3f), WHITE = new Color(0xf3ece0);
-  const PINK = new Color(0xff6989), GREY = new Color(0x6f6f6f);
+  const PINK = new Color(0xff6989), PALE = new Color(0xf0a3bc), TEAL = new Color(0x006767), GREY = new Color(0x6f6f6f);
   const tmpC = new Color();
 
   const F = {
@@ -274,17 +269,19 @@ function start() {
         o.tint = GREY; o.tintAmt = seed[i] * seed[i] * 0.5;
       },
     },
-    graph: {
-      label: "incident", w: 19, cam: [0, 0.5, 21], look: [0, 0, 0],
+    trust: {
+      label: "views: 19.3K", w: 26, cam: [0, 0.5, 22], look: [0, 0, 0],
       at(i, t, o) {
-        const p = graph[i];
-        o.x = p[0]; o.y = p[1]; o.z = p[2]; o.s = p[4];
-        spinY(o, Math.sin(t * 0.25) * 0.35);
-        // The infection runs out from the middle along every branch, then gets cleaned up the same way. Repeat.
-        const cyc = (t * 0.12) % 1, reach = graphReach;
-        const infected = cyc < 0.55 ? p[3] <= (cyc / 0.55) * reach : p[3] > ((cyc - 0.55) / 0.45) * reach;
-        o.tint = ALERT; o.tintAmt = infected ? 0.9 : 0;
-        if (infected) o.s *= 1.3;
+        const p = trust[i];
+        o.x = p[0]; o.y = p[1]; o.z = p[2];
+        o.s = p[3] === 0 ? 0.9 : p[3] < CAMPUS_R - BALL ? 0.45 : 0.75;
+        spinY(o, Math.sin(t * 0.2) * 0.4); spinX(o, -0.25);
+        // The file goes out from the front desk through every group, then the clean-up follows it out. Repeat.
+        const cyc = (t * 0.09) % 1;
+        const got = cyc < 0.55 ? p[3] <= (cyc / 0.55) * trustReach : p[3] > ((cyc - 0.55) / 0.45) * trustReach;
+        // Teal until the file arrives; pale pink for got it, Berlin Pink (and bigger) for opened it.
+        o.tint = got ? (p[4] ? PINK : PALE) : TEAL; o.tintAmt = got ? 1 : 0.85;
+        if (got && p[4]) o.s *= 1.7;
       },
     },
     lattice: {
