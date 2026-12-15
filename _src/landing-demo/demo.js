@@ -1,9 +1,8 @@
 // Landing page tech demo: a few thousand dots that rearrange themselves as you scroll.
 // Source for /assets/landing-demo.js. Rebuild after editing (see _src/landing-demo/README.md).
 import {
-  WebGLRenderer, Scene, PerspectiveCamera, InstancedMesh, IcosahedronGeometry, MeshStandardMaterial,
-  HemisphereLight, DirectionalLight, PointLight, Color, Object3D, Vector3, Vector2, Raycaster,
-  Plane, FogExp2, DynamicDrawUsage, SRGBColorSpace,
+  WebGLRenderer, Scene, PerspectiveCamera, Points, BufferGeometry, BufferAttribute, ShaderMaterial,
+  Color, Vector3, Vector2, Raycaster, Plane, DynamicDrawUsage, SRGBColorSpace,
 } from "three";
 
 const canvas = document.querySelector(".demo-canvas");
@@ -28,7 +27,6 @@ function start() {
 
   const BG = 0x241526;
   const scene = new Scene();
-  scene.fog = new FogExp2(BG, 0.022);
   const camera = new PerspectiveCamera(45, 1, 0.1, 200);
 
   // The four colours from the open colour-names list, plus the site's gold.
@@ -38,20 +36,49 @@ function start() {
   const N = C * C;
   const S = 0.5;                      // spacing
 
-  const mesh = new InstancedMesh(
-    new IcosahedronGeometry(S * 0.36, 1), // 80 triangles a dot: round enough, cheap enough
-    new MeshStandardMaterial({ roughness: 0.42, metalness: 0.15 }),
-    N,
-  );
-  mesh.instanceMatrix.setUsage(DynamicDrawUsage);
+  // Flat dots: each one is a screen-facing disc in one solid colour. No lighting, no shading.
+  // Colours go to the GPU as sRGB and come out unchanged; fog is a fade to the background by distance.
+  const posAttr = new BufferAttribute(new Float32Array(N * 3), 3).setUsage(DynamicDrawUsage);
+  const colAttr = new BufferAttribute(new Float32Array(N * 3), 3).setUsage(DynamicDrawUsage);
+  const sizeAttr = new BufferAttribute(new Float32Array(N), 1).setUsage(DynamicDrawUsage);
+  const geo = new BufferGeometry();
+  geo.setAttribute("position", posAttr);
+  geo.setAttribute("color", colAttr);
+  geo.setAttribute("size", sizeAttr);
+  const material = new ShaderMaterial({
+    uniforms: {
+      uPx: { value: 1 },                                   // pixels per world unit at distance 1
+      uFog: { value: 0.022 },
+      uBg: { value: new Vector3(0x24 / 255, 0x15 / 255, 0x26 / 255) }, // the page background, in sRGB
+    },
+    vertexShader: `
+      attribute float size;
+      attribute vec3 color;
+      uniform float uPx;
+      varying vec3 vColor;
+      varying float vDepth;
+      void main() {
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        vColor = color;
+        vDepth = -mv.z;
+        gl_PointSize = size * uPx / vDepth;
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `
+      uniform float uFog;
+      uniform vec3 uBg;
+      varying vec3 vColor;
+      varying float vDepth;
+      void main() {
+        if (length(gl_PointCoord - 0.5) > 0.5) discard;
+        float f = 1.0 - exp(-uFog * uFog * vDepth * vDepth);
+        gl_FragColor = vec4(mix(vColor, uBg, f), 1.0);
+      }`,
+  });
+  const mesh = new Points(geo, material);
+  mesh.frustumCulled = false;
   scene.add(mesh);
-
-  scene.add(new HemisphereLight(0xf3ece0, 0x3a1f3d, 1.6));
-  const sun = new DirectionalLight(0xffffff, 2.2);
-  sun.position.set(6, 12, 8);
-  scene.add(sun);
-  const torch = new PointLight(0xf0a3bc, 30, 14, 1.6);
-  scene.add(torch);
+  const DOT = S * 0.62; // dot diameter in world units
 
   // Per-dot state.
   const colourIndex = new Uint8Array(N);
@@ -64,7 +91,6 @@ function start() {
   for (let i = 0; i < N; i++) {
     colourIndex[i] = Math.floor(Math.random() * PALETTE.length);
     base[i].setHex(PALETTE[colourIndex[i]]);
-    mesh.setColorAt(i, base[i]);
     speed[i] = 0.035 + Math.random() * 0.05;
     seed[i] = Math.random();
     pos[i * 3] = (Math.random() - 0.5) * 60;
@@ -259,12 +285,13 @@ function start() {
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    material.uniforms.uPx.value = (h * renderer.getPixelRatio()) / (2 * Math.tan((camera.fov * Math.PI) / 360));
     if (still) frame();
   }
   addEventListener("resize", () => { resize(); watch(); });
 
-  const dummy = new Object3D(), camPos = new Vector3(0, 30, 40), camLook = new Vector3(), tv = new Vector3();
-  const tint = new Color();
+  const camPos = new Vector3(0, 30, 40), camLook = new Vector3(), tv = new Vector3();
+  const tint = new Color(), rgb = { r: 0, g: 0, b: 0 };
   let raf = 0, t = 0, last = performance.now(), fpsT = 0, fpsN = 0, fps = 60;
 
   function frame(now = performance.now()) {
@@ -285,7 +312,7 @@ function start() {
       : camera.aspect < 1 ? 1.6 : 1;
     const shift = Math.sign(side) * k * spread * camLen * back;
     // Thin the fog by the same amount, or a backed-off camera sees mostly fog.
-    scene.fog.density = 0.022 / back;
+    material.uniforms.uFog.value = 0.022 / back;
     tv.set(current.cam[0] * back + (pointerActive ? pointer.x * 1.2 : 0), current.cam[1] + (pointerActive ? pointer.y * 0.8 : 0), current.cam[2] * back);
     still ? camPos.copy(tv) : camPos.lerp(tv, 0.03);
     tv.set(...current.look);
@@ -300,10 +327,6 @@ function start() {
       plane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(tv).negate(), camLook);
       ray.ray.intersectPlane(plane, hit);
       hit.x -= mesh.position.x; // dots live in the mesh's space
-      torch.position.copy(hit); torch.position.x += mesh.position.x; torch.position.addScaledVector(camera.getWorldDirection(tv), -2);
-      torch.intensity += (30 - torch.intensity) * 0.1;
-    } else {
-      torch.intensity *= 0.95;
     }
 
     for (let i = 0; i < N; i++) {
@@ -321,16 +344,15 @@ function start() {
       pos[j] += (out.x - pos[j]) * a; pos[j + 1] += (out.y - pos[j + 1]) * a; pos[j + 2] += (out.z - pos[j + 2]) * a;
       rot[j] += (out.rx - rot[j]) * a; rot[j + 1] += (out.ry - rot[j + 1]) * a; rot[j + 2] += (out.rz - rot[j + 2]) * a;
       scl[i] += (out.s - scl[i]) * a;
-      dummy.position.set(pos[j], pos[j + 1], pos[j + 2]);
-      dummy.rotation.set(rot[j], rot[j + 1], rot[j + 2]);
-      dummy.scale.setScalar(scl[i]);
-      dummy.updateMatrix();
-      mesh.setMatrixAt(i, dummy.matrix);
+      posAttr.array[j] = pos[j]; posAttr.array[j + 1] = pos[j + 1]; posAttr.array[j + 2] = pos[j + 2];
+      sizeAttr.array[i] = DOT * scl[i];
       if (out.tint) tint.copy(base[i]).lerp(out.tint, out.tintAmt); else tint.copy(base[i]);
-      mesh.setColorAt(i, tint);
+      tint.getRGB(rgb, SRGBColorSpace);
+      colAttr.array[j] = rgb.r; colAttr.array[j + 1] = rgb.g; colAttr.array[j + 2] = rgb.b;
     }
-    mesh.instanceMatrix.needsUpdate = true;
-    mesh.instanceColor.needsUpdate = true;
+    posAttr.needsUpdate = true;
+    colAttr.needsUpdate = true;
+    sizeAttr.needsUpdate = true;
     renderer.render(scene, camera);
 
     if (hud) {
