@@ -3,7 +3,7 @@
 Scope: make the Jekyll build of `index.html` produce the same page as the Claude artifact
 "Landing page preview" (claude.ai/artifact/VYwY69Yt3f3em4TdF8AmrY, artifact version 1797337209-1c6e).
 
-Status: in progress (this file is written first and updated as the work goes).
+Status: done. The repo already builds the artifact's page; no source changes were needed.
 
 ## What the artifact is
 
@@ -34,6 +34,22 @@ Checked file by file against that commit:
 - This branch is based on `claude/project-thread-yg0v9p`, not `main`, because `main` (last commit 2026-12-12) does not
   have the landing page yet. Nothing is pushed to `main`.
 
-## Verification
+## Verification (2026-12-15)
 
-See the section below, filled in after the build.
+Built this branch with Jekyll 4.4.1 in a scratch copy, after running `scripts/normalize_articles.py` as CI does.
+The site's plugins were left out of that build (`plugins: []` override), so the only expected difference is the
+`target="_blank" rel="noopener noreferrer" class="external-link"` that jekyll-target-blank adds to outside links.
+
+- `<main>` of the built `index.html` vs the artifact's `index.html`: identical once those attributes and the
+  absolute-vs-relative `https://working-draft.org/` prefix are ignored (285 normalised lines each, no diff).
+  That includes the Writing list, so the article set on this branch matches the preview.
+- Header and footer: identical (`&#9776;` and `☰` are the same character).
+- `<head>`: differs only by the preview-only changes listed under Decisions.
+- Built `assets/landing-demo.js`, `assets/site.js`, `bunny-ears.svg`, `property-of-the-week.jpg`: same sha256 as the artifact.
+- `_src/` is not published.
+
+## Left for Arttu
+
+- His local copy on Workhorse (`D:\GIT\Mine\r2pitou`) may be newer than GitHub. Nothing here was compared against it.
+- Merging the landing page into `main` is his call: PR #3 (`claude/project-thread-yg0v9p`) carries the page;
+  this branch adds only this note on top of it.
