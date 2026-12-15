@@ -47,20 +47,25 @@ function start() {
   geo.setAttribute("position", posAttr);
   geo.setAttribute("color", colAttr);
   geo.setAttribute("size", sizeAttr);
-  // The sign-off in the bottom corner gets a clearing: anything that would land inside its ellipse on screen
+  // The sign-off in the bottom corner, and the footer line, get a clearing: anything that would land inside its ellipse on screen
   // is pushed outward, smoothly (r' = sqrt(r² + mix)), so dots part around it instead of sitting on it.
   const AVOID = `
-      uniform vec4 uAvoid;   // centre x, y and radii x, y, in clip space
-      uniform float uAvoidMix;
+      uniform vec4 uAvoid[2];   // per clearing: centre x, y and radii x, y, in clip space
+      uniform float uAvoidMix[2];
       vec4 avoid(vec4 p) {
-        if (uAvoidMix < 0.001) return p;
-        vec2 d = (p.xy / p.w - uAvoid.xy) / uAvoid.zw;
-        float l = length(d);
-        vec2 dir = l > 1e-4 ? d / l : vec2(-0.7, 0.7);
-        p.xy = (uAvoid.xy + dir * sqrt(l * l + uAvoidMix) * uAvoid.zw) * p.w;
+        for (int k = 0; k < 2; k++) {
+          if (uAvoidMix[k] < 0.001) continue;
+          vec2 d = (p.xy / p.w - uAvoid[k].xy) / uAvoid[k].zw;
+          float l = length(d);
+          vec2 dir = l > 1e-4 ? d / l : vec2(-0.7, 0.7);
+          p.xy = (uAvoid[k].xy + dir * sqrt(l * l + uAvoidMix[k]) * uAvoid[k].zw) * p.w;
+        }
         return p;
       }`;
-  const avoidU = { uAvoid: { value: new Vector4(2, -2, 0.1, 0.1) }, uAvoidMix: { value: 0 } };
+  const avoidU = {
+    uAvoid: { value: [new Vector4(2, -2, 0.1, 0.1), new Vector4(2, -2, 0.1, 0.1)] },
+    uAvoidMix: { value: [0, 0] },
+  };
   const material = new ShaderMaterial({
     uniforms: {
       uPx: { value: 1 },                                   // pixels per world unit at distance 1
@@ -520,8 +525,12 @@ function start() {
   const tint = new Color(), rgb = { r: 0, g: 0, b: 0 };
   // Ink mode (the rabbit hole): the page goes black and the dots go chalk white, like the Executive Dysfunction pamphlet.
   const PURPLE = new Color(0x241526), BLACK = new Color(0x000000), PAPER = new Color(0xffffff), bgNow = new Color();
-  let ink = 0, linesMix = 0, avoidMix = 0;
-  const signoff = document.querySelector(".page-signoff");
+  let ink = 0, linesMix = 0;
+  const clear = [
+    // The drawing sits in the lower right of its image; aim at that, not the image's centre.
+    { el: document.querySelector(".page-signoff"), fx: 0.62, fy: 0.6, rx: 0.58, ry: 0.62, pad: 0, mix: 0 },
+    { el: document.querySelector(".site-footer > span"), fx: 0.5, fy: 0.5, rx: 0.62, ry: 0.5, pad: 26, mix: 0 },
+  ];
   let raf = 0, t = 0, last = performance.now(), fpsT = 0, fpsN = 0, fps = 60;
 
   function frame(now = performance.now()) {
@@ -557,17 +566,19 @@ function start() {
     camera.lookAt(camLook);
     camera.updateMatrixWorld(); // the pointer ray below needs the new orientation, not last frame's
 
-    // Make room for the sign-off as it scrolls in.
-    if (signoff) {
-      const r = signoff.getBoundingClientRect(), W = innerWidth, H = innerHeight;
-      const seen = Math.min(1, Math.max(0, (H - r.top) / (r.height * 0.6)));
-      // The drawing sits in the lower right of its image; aim at that, not the image's centre.
-      const cx = r.left + r.width * 0.62, cy = r.top + r.height * 0.6;
-      avoidU.uAvoid.value.set((cx / W) * 2 - 1, 1 - (cy / H) * 2, (r.width * 0.58) / W * 2, (r.height * 0.62) / H * 2);
-      avoidMix = still ? seen : avoidMix + (seen - avoidMix) * Math.min(1, dt * 2.5);
-      avoidU.uAvoidMix.value = avoidMix * 1.4;
-      if (hud) hud.style.opacity = String(1 - avoidMix); // the readout steps aside too
+    // Make room for the sign-off and the footer line as they scroll in.
+    // Each gets an ellipse around a point of it (fx, fy share of its box) with radii (rx, ry share of its box).
+    for (let k = 0; k < clear.length; k++) {
+      const c = clear[k];
+      if (!c.el) continue;
+      const r = c.el.getBoundingClientRect(), W = innerWidth, H = innerHeight;
+      const seen = Math.min(1, Math.max(0, (H - r.top) / (r.height * 0.6 + 20)));
+      const cx = r.left + r.width * c.fx, cy = r.top + r.height * c.fy;
+      avoidU.uAvoid.value[k].set((cx / W) * 2 - 1, 1 - (cy / H) * 2, (r.width * c.rx + c.pad) / W * 2, (r.height * c.ry + c.pad) / H * 2);
+      c.mix = still ? seen : c.mix + (seen - c.mix) * Math.min(1, dt * 2.5);
+      avoidU.uAvoidMix.value[k] = c.mix * 1.4;
     }
+    if (hud && clear[0].el) hud.style.opacity = String(1 - clear[0].mix); // the readout steps aside for the sign-off
 
     mesh.position.x = still ? shift : mesh.position.x + (shift - mesh.position.x) * 0.04;
 
