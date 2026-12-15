@@ -2,7 +2,7 @@
 // Source for /assets/landing-demo.js. Rebuild after editing (see _src/landing-demo/README.md).
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Points, BufferGeometry, BufferAttribute, ShaderMaterial,
-  Color, Vector3, Vector2, Raycaster, Plane, DynamicDrawUsage, SRGBColorSpace,
+  Color, Vector3, Vector2, Raycaster, DynamicDrawUsage, SRGBColorSpace,
 } from "three";
 
 const canvas = document.querySelector(".demo-canvas");
@@ -138,6 +138,8 @@ function start() {
     });
     while (graph.length < N) graph.push([0, 0, 0, 0, 0]);
   }
+  // How far the infection has to travel to reach the outermost node, plus a little so it finishes.
+  const graphReach = Math.max(...graph.map((p) => p[3])) + 0.05;
   const L = Math.floor(Math.cbrt(N));               // lattice side
   const scatter = Array.from({ length: N }, () => {
     const u = Math.random() * 2 - 1, th = Math.random() * Math.PI * 2, r = 5 + Math.cbrt(Math.random()) * 11;
@@ -191,7 +193,7 @@ function start() {
         o.x = p[0]; o.y = p[1]; o.z = p[2]; o.s = p[4];
         spinY(o, Math.sin(t * 0.25) * 0.35);
         // The infection runs out from the middle along every branch, then gets cleaned up the same way. Repeat.
-        const cyc = (t * 0.12) % 1, reach = 1.5;
+        const cyc = (t * 0.12) % 1, reach = graphReach;
         const infected = cyc < 0.55 ? p[3] <= (cyc / 0.55) * reach : p[3] > ((cyc - 0.55) / 0.45) * reach;
         o.tint = ALERT; o.tintAmt = infected ? 0.9 : 0;
         if (infected) o.s *= 1.3;
@@ -300,7 +302,7 @@ function start() {
   addEventListener("scroll", watch, { passive: true });
 
   // ---- Pointer: dots near it get out of the way.
-  const pointer = new Vector2(9, 9), ray = new Raycaster(), hit = new Vector3(), plane = new Plane();
+  const pointer = new Vector2(9, 9), ray = new Raycaster();
   let pointerActive = false;
   addEventListener("pointermove", (e) => {
     pointer.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
@@ -350,18 +352,21 @@ function start() {
 
     mesh.position.x = still ? shift : mesh.position.x + (shift - mesh.position.x) * 0.04;
 
+    // The pointer is a ray from the camera. Dots close to that ray, at any depth, get pushed off it sideways.
+    let ox = 0, oy = 0, oz = 0, rx = 0, ry = 0, rz = 0;
     if (pointerActive) {
       ray.setFromCamera(pointer, camera);
-      plane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(tv).negate(), camLook);
-      ray.ray.intersectPlane(plane, hit);
-      hit.x -= mesh.position.x; // dots live in the mesh's space
+      const o = ray.ray.origin, dir = ray.ray.direction;
+      ox = o.x - mesh.position.x; oy = o.y; oz = o.z; // dots live in the mesh's space
+      rx = dir.x; ry = dir.y; rz = dir.z;
     }
 
     for (let i = 0; i < N; i++) {
       out.rx = out.ry = out.rz = 0; out.s = 1; out.tint = null; out.tintAmt = 0;
       current.at(i, t, out);
       if (pointerActive) {
-        const dx = out.x - hit.x, dy = out.y - hit.y, dz = out.z - hit.z, d = Math.hypot(dx, dy, dz);
+        const vx = out.x - ox, vy = out.y - oy, vz = out.z - oz, along = vx * rx + vy * ry + vz * rz;
+        const dx = vx - rx * along, dy = vy - ry * along, dz = vz - rz * along, d = Math.hypot(dx, dy, dz);
         if (d < 2.4 && d > 0.001) {
           const push = (2.4 - d) * 0.8 / d;
           out.x += dx * push; out.y += dy * push; out.z += dz * push;
