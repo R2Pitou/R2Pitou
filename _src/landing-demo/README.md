@@ -10,4 +10,4 @@ npm i --no-save three@0.187.0 esbuild
 npx esbuild _src/landing-demo/demo.js --bundle --minify --format=esm --target=es2020 --outfile=assets/landing-demo.js
 ```
 
-Each section on `index.html` has a `data-shape` attribute. That picks the formation (`grid`, `nine`, `graph`, `lattice`, `seats`, `rings`, `curtain`, `screen`, `noise`).
+Each section on `index.html` has a `data-shape` attribute. That picks the formation (`grid`, `hole`, `graph`, `lattice`, `seats`, `rings`, `curtain`, `screen`, `noise`).

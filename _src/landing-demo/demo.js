@@ -174,16 +174,14 @@ function start() {
         o.ry = o.y * 0.4;
       },
     },
-    nine: {
-      label: "9 areas, 1 person", w: 19, cam: [0, 2, 21], look: [0, 0, 0],
+    hole: {
+      label: "rabbit hole", w: 9, cam: [0, 0, 9], look: [0, 0, -12],
       at(i, t, o) {
-        const g = i % 9, k = Math.floor(i / 9), side = Math.ceil(Math.cbrt(N / 9));
-        const lx = (k % side) - side / 2 + 0.5, ly = (Math.floor(k / side) % side) - side / 2 + 0.5, lz = Math.floor(k / side / side) - side / 2 + 0.5;
-        o.x = lx * S * 0.9; o.y = ly * S * 0.9; o.z = lz * S * 0.9;
-        spinY(o, t * 0.4 + g); spinX(o, t * 0.25 + g * 0.7);
-        o.x += ((g % 3) - 1) * 6.2; o.y += (1 - Math.floor(g / 3)) * 4.4 + Math.sin(t + g) * 0.25;
-        // One of the nine is on fire, more or less.
-        if (g === 4) { o.tint = ALERT; o.tintAmt = 0.35 + 0.35 * Math.sin(t * 3); }
+        // A tunnel of rings going away from you, twisting. You can see the start. Not the end.
+        const per = Math.round(Math.sqrt(N)), ring = Math.floor(i / per), k = i % per;
+        const a = (k / per) * Math.PI * 2 + ring * 0.22 - t * 0.6;
+        const r = 3.2 + Math.sin(ring * 0.35 - t * 1.2) * 0.25;
+        o.x = Math.cos(a) * r; o.y = Math.sin(a) * r; o.z = 4 - ring * 0.9;
       },
     },
     graph: {
