@@ -305,15 +305,6 @@ function start() {
     return [Math.cos(th) * q * r, u * r * 0.7, Math.sin(th) * q * r];
   });
   const SW = Math.round(Math.sqrt(N * 16 / 9)), SH = Math.ceil(N / SW); // 16:9 screen
-  // Amphitheatre: rows of seats, more seats in the back rows.
-  const seats = [];
-  for (let row = 0; seats.length < N; row++) {
-    const r = 3 + row * 0.62, n = Math.floor((Math.PI * r) / 0.52);
-    for (let k = 0; k < n && seats.length < N; k++) {
-      const a = Math.PI * (k + 0.5) / n;
-      seats.push([Math.cos(a) * r, row * 0.34, -Math.sin(a) * r + 4]);
-    }
-  }
   // Colour rings: each colour gets its own ring.
   const ringSlot = new Uint16Array(N), ringCount = new Uint16Array(PALETTE.length);
   for (let i = 0; i < N; i++) ringSlot[i] = ringCount[colourIndex[i]]++;
@@ -409,16 +400,6 @@ function start() {
         else { o.tint = c ? MINT : TEAL; o.tintAmt = c ? 0.9 : 0.8; }
       },
     },
-    seats: {
-      label: "audience", w: 22, cam: [0, 9, 15], look: [0, 1, -1],
-      at(i, t, o) {
-        const p = seats[i];
-        o.x = p[0]; o.y = p[1]; o.z = p[2];
-        // A Mexican wave. Teachers love those.
-        const a = Math.atan2(-(p[2] - 4), p[0]);
-        o.y += Math.max(0, Math.sin(a * 2 - t * 2.4)) ** 6 * 0.9;
-      },
-    },
     rings: {
       label: "4 named colours", w: 18, cam: [0, 2, 24], look: [0, 0, 0],
       at(i, t, o) {
@@ -473,7 +454,6 @@ function start() {
 
   // Widths that depend on how many dots this device got.
   F.screen.w = SW * S * 0.92 + 1;
-  F.seats.w = 2.5 * Math.max(...seats.map((p) => Math.abs(p[0]))); // extra room: its outer ends are nearest the camera
 
   // ---- Which formation is showing depends on which section is in the middle of the screen.
   let current = F.grid, side = 0.6;
