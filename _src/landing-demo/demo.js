@@ -141,7 +141,7 @@ function start() {
   // How far the infection has to travel to reach the outermost node, plus a little so it finishes.
   const graphReach = Math.max(...graph.map((p) => p[3])) + 0.05;
   // The rabbit hole, as drawn on page 2 of the Executive Dysfunction pamphlet: a chalk U in the dark,
-  // somebody at the bottom with a laptop, and cats (units of time) falling in and ceasing to exist.
+  // somebody at the bottom with a laptop, and the Hyperfocus Hare outside, paying full attention. There are no cats.
   // Paths are polylines; dots are spread along them by length.
   const along = (pts, u) => {
     let total = 0; const seg = [];
@@ -179,17 +179,26 @@ function start() {
     [[[-0.85, -3.58], [-0.25, -3.58]], 0.05],                       // laptop base
   ];
   const screen = [[-0.8, -3.58], [-0.95, -3.0]];                    // laptop screen, the only colour down there
-  // A cat head: round face, two ears, eyes.
-  const cat = [
-    ...arc(0, 0, 0.42, 45 * deg, -225 * deg, 30),
-    [-0.36, 0.66], [-0.07, 0.42], [0.07, 0.42], [0.36, 0.66], [0.3, 0.3],
+  // The Hyperfocus Hare, sitting up outside the hole, in full attention. Side view, facing the hole (mirrored when placed).
+  const hare = [
+    [-0.6, 0], [0.55, 0], [0.45, 0.1], [0.3, 0.15], [0.35, 0.5], [0.38, 0.95], [0.4, 1.2], [0.5, 1.12], [0.52, 1.02],
+    [0.44, 1.0], [0.36, 1.3], [0.32, 1.45], [0.5, 1.62], [0.72, 1.75], [0.78, 1.88], [0.68, 2.0], [0.45, 2.12], [0.3, 2.18],
+    [0.32, 2.4], [0.42, 3.15], [0.34, 3.45], [0.2, 3.25], [0.12, 2.3],
+    [0.05, 2.35], [0.0, 3.3], [-0.1, 3.42], [-0.16, 3.1], [-0.12, 2.2],
+    [-0.15, 2.05], [-0.1, 1.75], [-0.35, 1.45], [-0.55, 1.0], [-0.7, 0.5], [-0.68, 0.25], [-0.85, 0.25], [-0.82, 0.08], [-0.6, 0],
   ];
-  const CATS = 6, catDots = Math.floor(N * 0.035), figDots = Math.floor(N * 0.07), scrDots = Math.floor(N * 0.012);
-  const lineStart = CATS * catDots + figDots + scrDots;
+  const thigh = [[-0.45, 0.04], [-0.42, 0.4], [-0.22, 0.65], [0.02, 0.6], [0.15, 0.35]];
+  const HARE_X = 5.1, HARE_Y = -4.45, HARE_S = 1.1; // on the right, where the text never covers it
+  const hareDots = Math.floor(N * 0.12), figDots = Math.floor(N * 0.07), scrDots = Math.floor(N * 0.012);
+  const lineStart = hareDots + figDots + scrDots;
   const figLen = figure.reduce((s2, f) => s2 + f[1], 0);
   // Static shapes, so work the points out once.
   const pitPts = Array.from({ length: N - lineStart }, (_, k) => along(pit, k / (N - lineStart)));
-  const catPts = Array.from({ length: catDots - 4 }, (_, k) => along(cat, k / (catDots - 4)));
+  const thighDots = Math.floor(hareDots * 0.12), outlineDots = hareDots - 3 - thighDots;
+  const harePts = [
+    ...Array.from({ length: outlineDots }, (_, k) => along(hare, k / outlineDots)),
+    ...Array.from({ length: thighDots }, (_, k) => along(thigh, k / (thighDots - 1))),
+  ];
   const L = Math.floor(Math.cbrt(N));               // lattice side
   const scatter = Array.from({ length: N }, () => {
     const u = Math.random() * 2 - 1, th = Math.random() * Math.PI * 2, r = 5 + Math.cbrt(Math.random()) * 11;
@@ -226,32 +235,25 @@ function start() {
       },
     },
     hole: {
-      label: "rabbit hole · cats: 0", w: 11, cam: [0, 0.4, 24], look: [0, 0.4, 0], ink: true,
+      label: "rabbit hole · cats: 0", w: 13, cam: [0, 0.4, 24], look: [0, 0.4, 0], ink: true,
       at(i, t, o) {
         o.z = (seed[i] - 0.5) * 0.3;
-        if (i < CATS * catDots) {
-          // Cats float above the hole, one at a time drop in, come apart on the way down, and are gone
-          // before they reach the bottom. There are no cats in the rabbit hole.
-          const c = Math.floor(i / catDots), k = i % catDots;
-          const ph = (t * 0.06 + c / CATS) % 1;
-          const eye = k >= catDots - 4;
-          const p = eye ? [k % 2 ? 0.15 : -0.15, 0.06] : catPts[k];
-          const hx = -3.0 + c * 1.2, hy = 7.0 + Math.sin(t * 0.7 + c * 1.7) * 0.12;
-          let x = hx + p[0] * 0.9, y = hy + p[1] * 0.9, sc = eye ? 0.5 : 0.42;
-          if (ph < 0.08) sc = 0;                                  // back at the top, quietly
-          else if (ph < 0.2) sc *= (ph - 0.08) / 0.12;
-          if (ph > 0.62) {
-            const f = (ph - 0.62) / 0.38, a = seed[i] * 6.283 + k;
-            x += (0 - hx) * f * 0.7 + Math.cos(a) * f * f * 2.2;
-            y -= f * f * 9.5 - Math.sin(a) * f * f * 1.6;
-            sc *= Math.max(0, 1 - f * 1.4);
+        if (i < hareDots) {
+          // The hare doesn't move. Now and then an ear does.
+          const eye = i >= hareDots - 3;
+          const p = eye ? [0.48, 1.9, 0, 0] : harePts[i], j = (seed[i] - 0.5) * 0.06;
+          let x = p[0] + p[2] * j, y = p[1] + p[3] * j;
+          if (y > 2.25) {
+            const tw = Math.max(0, Math.sin(t * 0.9)) ** 24 * 0.25, dy = y - 2.25;
+            x += dy * Math.sin(tw); y = 2.25 + dy * Math.cos(tw);
           }
-          o.x = x; o.y = y; o.s = sc;
+          o.x = HARE_X - x * HARE_S; o.y = HARE_Y + y * HARE_S;
+          o.s = eye ? 0.45 : 0.22 + seed[i] * 0.1;
           return;
         }
-        if (i < CATS * catDots + figDots) {
+        if (i < hareDots + figDots) {
           // Spread the figure's dots over its strokes by length; it types, a little.
-          let u = ((i - CATS * catDots) / figDots) * figLen, f = 0;
+          let u = ((i - hareDots) / figDots) * figLen, f = 0;
           while (f < figure.length - 1 && u > figure[f][1]) { u -= figure[f][1]; f++; }
           const p = along(figure[f][0], Math.min(1, u / figure[f][1]));
           o.x = p[0]; o.y = p[1]; o.s = 0.32;
@@ -259,7 +261,7 @@ function start() {
           return;
         }
         if (i < lineStart) {
-          const p = along(screen, (i - CATS * catDots - figDots) / scrDots);
+          const p = along(screen, (i - hareDots - figDots) / scrDots);
           o.x = p[0]; o.y = p[1]; o.s = 0.4;
           o.tint = PINK; o.tintAmt = 0.75 + Math.sin(t * 2.3) * 0.15;
           return;
