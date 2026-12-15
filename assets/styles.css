@@ -1658,6 +1658,29 @@ body:has(.demo) .nav-dropdown > summary {
   line-height: 1.1;
 }
 
+/* The "a" in "Passions" has bunny ears. It's a research rabbit hole, after all. */
+/* Keep the word together; the inline-block "a" would otherwise let it break. */
+.bunny-word {
+  white-space: nowrap;
+}
+
+.bunny-a {
+  position: relative;
+  display: inline-block;
+}
+
+.bunny-a::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0.74em;
+  width: 0.66em;
+  height: 0.52em;
+  transform: translateX(-46%) rotate(-4deg);
+  background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 32'><g fill='%23fff' stroke='%23000' stroke-width='2.2' stroke-linejoin='round' stroke-linecap='round'><path d='M15 31C7 23 2 8 7 3c5-4 11 12 12 28z'/><path d='M22 31c1-14 5-27 11-27 6 2 1 9-1 14-2 5-5 10-7 13z'/><path d='M14 27C9 19 7 10 8 7M24 27c1-8 4-16 7-19' fill='none' stroke-width='1.4'/></g></svg>") no-repeat center bottom / contain;
+  pointer-events: none;
+}
+
 .demo-ink .demo-small {
   border-top: 1px solid #2a2a2a;
   padding-top: 0.9rem;
