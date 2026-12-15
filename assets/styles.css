@@ -1632,67 +1632,44 @@ body:has(.demo) .nav-dropdown > summary {
   display: none;
 }
 
-/* The rabbit hole section looks like the Executive Dysfunction comic: white paper, black ink, handwriting. */
-@font-face {
-  font-family: "Patrick Hand";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url(/assets/fonts/patrick-hand-400-latin-ext.woff2) format("woff2");
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-
-@font-face {
-  font-family: "Patrick Hand";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url(/assets/fonts/patrick-hand-400-latin.woff2) format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-
+/* The rabbit hole section follows page 2 of the Executive Dysfunction pamphlet: black, with a grey fade at the top. */
 .demo-ink {
-  border: 3px solid #111;
-  border-radius: 2px 6px 3px 8px / 8px 3px 6px 2px;
-  background: #fff;
+  border: 0;
+  background: linear-gradient(to bottom, #f2f2f2 0, #a8a8a8 5.5rem, #000 12rem, #000 100%);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
-  box-shadow: 8px 8px 0 #000;
-  color: #111;
-  font-family: "Patrick Hand", "Comic Sans MS", cursive;
-  font-size: 1.25rem;
-  line-height: 1.45;
-}
-
-.demo-ink h2 {
-  color: #111;
-  font-family: "Patrick Hand", "Comic Sans MS", cursive;
-  font-size: clamp(2.2rem, 4.4vw, 3rem);
-  letter-spacing: 0;
+  box-shadow: none;
+  color: #d6d6d6;
+  font-family: "Kantumruy Pro", "Noto Sans Khmer", sans-serif;
+  font-weight: 300;
 }
 
 .demo-ink .demo-num {
-  color: #111;
-  font-family: "Patrick Hand", "Comic Sans MS", cursive;
-  font-size: 1rem;
-  letter-spacing: 0.08em;
+  color: #000;
+  font-family: "Kantumruy Pro", "Noto Sans Khmer", sans-serif;
+  font-weight: 500;
+}
+
+.demo-ink h2 {
+  margin-bottom: 2.4rem;
+  color: #000;
+  font-family: "Kdam Thmor Pro", "Noto Sans Khmer", sans-serif;
+  font-size: clamp(1.9rem, 3.8vw, 2.7rem);
+  line-height: 1.1;
 }
 
 .demo-ink .demo-small {
-  border-top: 2px dashed #111;
-  padding-top: 0.8rem;
-  color: #333;
-  font-size: 1.05rem;
+  border-top: 1px solid #2a2a2a;
+  padding-top: 0.9rem;
+  color: #8c8c8c;
 }
 
 .demo-ink a {
-  color: #111;
-  text-decoration-thickness: 2px;
+  color: #fff;
 }
 
 .demo-ink a:hover {
-  color: #111;
-  background: #ffe8f0;
+  color: #ff6989;
 }
 
 /* No WebGL: no dots, so no need for the gaps either. */

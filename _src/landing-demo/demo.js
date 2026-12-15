@@ -140,6 +140,56 @@ function start() {
   }
   // How far the infection has to travel to reach the outermost node, plus a little so it finishes.
   const graphReach = Math.max(...graph.map((p) => p[3])) + 0.05;
+  // The rabbit hole, as drawn on page 2 of the Executive Dysfunction pamphlet: a chalk U in the dark,
+  // somebody at the bottom with a laptop, and cats (units of time) falling in and ceasing to exist.
+  // Paths are polylines; dots are spread along them by length.
+  const along = (pts, u) => {
+    let total = 0; const seg = [];
+    for (let k = 1; k < pts.length; k++) { const d = Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]); seg.push(d); total += d; }
+    let need = u * total;
+    for (let k = 0; k < seg.length; k++) {
+      if (need <= seg[k] || k === seg.length - 1) {
+        const f = seg[k] ? Math.min(1, need / seg[k]) : 0, a = pts[k], b = pts[k + 1];
+        const nx = -(b[1] - a[1]) / (seg[k] || 1), ny = (b[0] - a[0]) / (seg[k] || 1);
+        return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, nx, ny];
+      }
+      need -= seg[k];
+    }
+  };
+  const arc = (cx, cy, r, a0, a1, n = 24) => Array.from({ length: n + 1 }, (_, k) => {
+    const a = a0 + (a1 - a0) * (k / n); return [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+  });
+  const deg = Math.PI / 180;
+  // Left lip curls outward, wall goes down, round bottom, wall goes up (a bit crooked), right lip curls out.
+  const pit = [
+    [-4.5, 5.05], ...arc(-3.75, 4.35, 0.6, 100 * deg, 0 * deg, 8),
+    [-3.1, 3.2], [-3.0, -1.4],
+    ...arc(0, -1.4, 3.0, 180 * deg, 360 * deg, 40),
+    [2.85, 3.6], ...arc(3.45, 4.5, 0.6, 180 * deg, 80 * deg, 8), [4.3, 5.2],
+  ];
+  // Somebody at the bottom, at a desk, on a laptop, on a stool.
+  const figure = [
+    [arc(0.55, -2.75, 0.24, 0, 360 * deg, 16), 0.22],               // head
+    [[[0.55, -2.99], [0.6, -3.8]], 0.12],                           // back
+    [[[0.58, -3.2], [0.1, -3.45], [-0.15, -3.5]], 0.1],             // arm, typing
+    [[[0.6, -3.8], [0.2, -3.85], [0.2, -4.3]], 0.1],                // leg
+    [[[0.35, -3.85], [0.95, -3.85]], 0.06], [[[0.45, -3.85], [0.45, -4.38]], 0.04], [[[0.85, -3.85], [0.85, -4.38]], 0.04], // stool
+    [[[-1.3, -3.6], [0.0, -3.6]], 0.1],                             // desk
+    [[[-1.2, -3.6], [-1.2, -4.36]], 0.05], [[[-0.1, -3.6], [-0.1, -4.34]], 0.05],
+    [[[-0.85, -3.58], [-0.25, -3.58]], 0.05],                       // laptop base
+  ];
+  const screen = [[-0.8, -3.58], [-0.95, -3.0]];                    // laptop screen, the only colour down there
+  // A cat head: round face, two ears, eyes.
+  const cat = [
+    ...arc(0, 0, 0.42, 45 * deg, -225 * deg, 30),
+    [-0.36, 0.66], [-0.07, 0.42], [0.07, 0.42], [0.36, 0.66], [0.3, 0.3],
+  ];
+  const CATS = 6, catDots = Math.floor(N * 0.035), figDots = Math.floor(N * 0.07), scrDots = Math.floor(N * 0.012);
+  const lineStart = CATS * catDots + figDots + scrDots;
+  const figLen = figure.reduce((s2, f) => s2 + f[1], 0);
+  // Static shapes, so work the points out once.
+  const pitPts = Array.from({ length: N - lineStart }, (_, k) => along(pit, k / (N - lineStart)));
+  const catPts = Array.from({ length: catDots - 4 }, (_, k) => along(cat, k / (catDots - 4)));
   const L = Math.floor(Math.cbrt(N));               // lattice side
   const scatter = Array.from({ length: N }, () => {
     const u = Math.random() * 2 - 1, th = Math.random() * Math.PI * 2, r = 5 + Math.cbrt(Math.random()) * 11;
@@ -161,6 +211,7 @@ function start() {
   for (let i = 0; i < N; i++) ringSlot[i] = ringCount[colourIndex[i]]++;
 
   const ALERT = new Color(0x8dff4a), CURTAIN = new Color(0x8e1f3f), WHITE = new Color(0xf3ece0);
+  const PINK = new Color(0xff6989), GREY = new Color(0x6f6f6f);
   const tmpC = new Color();
 
   const F = {
@@ -175,15 +226,50 @@ function start() {
       },
     },
     hole: {
-      label: "rabbit hole", w: 9, cam: [0, 0, 9], look: [0, 0, -12], ink: true,
+      label: "rabbit hole · cats: 0", w: 11, cam: [0, 0.4, 24], look: [0, 0.4, 0], ink: true,
       at(i, t, o) {
-        // A tunnel of rings going away from you, twisting. You can see the start. Not the end.
-        const per = Math.round(Math.sqrt(N)), ring = Math.floor(i / per), k = i % per;
-        const a = (k / per) * Math.PI * 2 + ring * 0.22 - t * 0.6;
-        const r = 3.2 + Math.sin(ring * 0.35 - t * 1.2) * 0.25;
-        // A little wobble per dot, so it looks drawn by hand rather than by a lathe.
-        const wob = (seed[i] - 0.5) * 0.35;
-        o.x = Math.cos(a) * (r + wob); o.y = Math.sin(a) * (r + wob); o.z = 4 - ring * 0.9;
+        o.z = (seed[i] - 0.5) * 0.3;
+        if (i < CATS * catDots) {
+          // Cats float above the hole, one at a time drop in, come apart on the way down, and are gone
+          // before they reach the bottom. There are no cats in the rabbit hole.
+          const c = Math.floor(i / catDots), k = i % catDots;
+          const ph = (t * 0.06 + c / CATS) % 1;
+          const eye = k >= catDots - 4;
+          const p = eye ? [k % 2 ? 0.15 : -0.15, 0.06] : catPts[k];
+          const hx = -3.0 + c * 1.2, hy = 7.0 + Math.sin(t * 0.7 + c * 1.7) * 0.12;
+          let x = hx + p[0] * 0.9, y = hy + p[1] * 0.9, sc = eye ? 0.5 : 0.42;
+          if (ph < 0.08) sc = 0;                                  // back at the top, quietly
+          else if (ph < 0.2) sc *= (ph - 0.08) / 0.12;
+          if (ph > 0.62) {
+            const f = (ph - 0.62) / 0.38, a = seed[i] * 6.283 + k;
+            x += (0 - hx) * f * 0.7 + Math.cos(a) * f * f * 2.2;
+            y -= f * f * 9.5 - Math.sin(a) * f * f * 1.6;
+            sc *= Math.max(0, 1 - f * 1.4);
+          }
+          o.x = x; o.y = y; o.s = sc;
+          return;
+        }
+        if (i < CATS * catDots + figDots) {
+          // Spread the figure's dots over its strokes by length; it types, a little.
+          let u = ((i - CATS * catDots) / figDots) * figLen, f = 0;
+          while (f < figure.length - 1 && u > figure[f][1]) { u -= figure[f][1]; f++; }
+          const p = along(figure[f][0], Math.min(1, u / figure[f][1]));
+          o.x = p[0]; o.y = p[1]; o.s = 0.32;
+          if (f === 2) o.x += Math.sin(t * 17 + seed[i]) * 0.02;
+          return;
+        }
+        if (i < lineStart) {
+          const p = along(screen, (i - CATS * catDots - figDots) / scrDots);
+          o.x = p[0]; o.y = p[1]; o.s = 0.4;
+          o.tint = PINK; o.tintAmt = 0.75 + Math.sin(t * 2.3) * 0.15;
+          return;
+        }
+        // The chalk line: dots scattered either side of the path, thinner at the edges, two passes of the chalk.
+        const p = pitPts[i - lineStart];
+        const j = (seed[i] + speed[i] * 10 - 1.1) * 0.14 + (i % 3 === 0 ? 0.08 : 0);
+        o.x = p[0] + p[2] * j; o.y = p[1] + p[3] * j;
+        o.s = 0.2 + seed[i] * 0.12;
+        o.tint = GREY; o.tintAmt = seed[i] * seed[i] * 0.5;
       },
     },
     graph: {
@@ -322,7 +408,7 @@ function start() {
 
   const camPos = new Vector3(0, 30, 40), camLook = new Vector3(), tv = new Vector3();
   const tint = new Color(), rgb = { r: 0, g: 0, b: 0 };
-  // Ink mode (the rabbit hole): the page goes black and the dots go white, like the Executive Dysfunction comic.
+  // Ink mode (the rabbit hole): the page goes black and the dots go chalk white, like the Executive Dysfunction pamphlet.
   const PURPLE = new Color(0x241526), BLACK = new Color(0x000000), PAPER = new Color(0xffffff), bgNow = new Color();
   let ink = 0;
   let raf = 0, t = 0, last = performance.now(), fpsT = 0, fpsN = 0, fps = 60;
@@ -387,8 +473,9 @@ function start() {
       scl[i] += (out.s - scl[i]) * a;
       posAttr.array[j] = pos[j]; posAttr.array[j + 1] = pos[j + 1]; posAttr.array[j + 2] = pos[j + 2];
       sizeAttr.array[i] = DOT * scl[i];
-      if (out.tint) tint.copy(base[i]).lerp(out.tint, out.tintAmt); else tint.copy(base[i]);
-      if (ink > 0.001) tint.lerp(PAPER, ink);
+      tint.copy(base[i]);
+      if (ink > 0.001) tint.lerp(PAPER, ink); // in the rabbit hole everything is chalk on black
+      if (out.tint) tint.lerp(out.tint, out.tintAmt);
       tint.getRGB(rgb, SRGBColorSpace);
       colAttr.array[j] = rgb.r; colAttr.array[j + 1] = rgb.g; colAttr.array[j + 2] = rgb.b;
     }
