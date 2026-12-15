@@ -3,7 +3,7 @@
 import { VT_NODES, VT_LINKS } from "./vt-graph.js";
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Points, BufferGeometry, BufferAttribute, ShaderMaterial,
-  Color, Vector3, Vector2, Raycaster, DynamicDrawUsage, SRGBColorSpace, LineSegments,
+  Color, Vector3, Vector4, Vector2, Raycaster, DynamicDrawUsage, SRGBColorSpace, LineSegments,
 } from "three";
 
 const canvas = document.querySelector(".demo-canvas");
@@ -47,24 +47,39 @@ function start() {
   geo.setAttribute("position", posAttr);
   geo.setAttribute("color", colAttr);
   geo.setAttribute("size", sizeAttr);
+  // The sign-off in the bottom corner gets a clearing: anything that would land inside its ellipse on screen
+  // is pushed outward, smoothly (r' = sqrt(r² + mix)), so dots part around it instead of sitting on it.
+  const AVOID = `
+      uniform vec4 uAvoid;   // centre x, y and radii x, y, in clip space
+      uniform float uAvoidMix;
+      vec4 avoid(vec4 p) {
+        if (uAvoidMix < 0.001) return p;
+        vec2 d = (p.xy / p.w - uAvoid.xy) / uAvoid.zw;
+        float l = length(d);
+        vec2 dir = l > 1e-4 ? d / l : vec2(-0.7, 0.7);
+        p.xy = (uAvoid.xy + dir * sqrt(l * l + uAvoidMix) * uAvoid.zw) * p.w;
+        return p;
+      }`;
+  const avoidU = { uAvoid: { value: new Vector4(2, -2, 0.1, 0.1) }, uAvoidMix: { value: 0 } };
   const material = new ShaderMaterial({
     uniforms: {
       uPx: { value: 1 },                                   // pixels per world unit at distance 1
       uFog: { value: 0.022 },
       uBg: { value: new Vector3(0x24 / 255, 0x15 / 255, 0x26 / 255) }, // the page background, in sRGB
+      ...avoidU,
     },
     vertexShader: `
       attribute float size;
       attribute vec3 color;
       uniform float uPx;
       varying vec3 vColor;
-      varying float vDepth;
+      varying float vDepth;${AVOID}
       void main() {
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         vColor = color;
         vDepth = -mv.z;
         gl_PointSize = size * uPx / vDepth;
-        gl_Position = projectionMatrix * mv;
+        gl_Position = avoid(projectionMatrix * mv);
       }`,
     fragmentShader: `
       uniform float uFog;
@@ -83,15 +98,15 @@ function start() {
   // Sticks between dots, only for the governance web. Same colours and fog as the dots, faded, no depth writes.
   const lineGeo = new BufferGeometry();
   const lineMat = new ShaderMaterial({
-    uniforms: { uFog: material.uniforms.uFog, uBg: material.uniforms.uBg, uAlpha: { value: 0 } },
+    uniforms: { uFog: material.uniforms.uFog, uBg: material.uniforms.uBg, uAlpha: { value: 0 }, ...avoidU },
     vertexShader: `
       attribute vec3 color;
       varying vec3 vColor;
-      varying float vDepth;
+      varying float vDepth;${AVOID}
       void main() {
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         vColor = color; vDepth = -mv.z;
-        gl_Position = projectionMatrix * mv;
+        gl_Position = avoid(projectionMatrix * mv);
       }`,
     fragmentShader: `
       uniform float uFog, uAlpha;
@@ -475,7 +490,7 @@ function start() {
     // Keep the shape on whichever side the text isn't.
     const cl = best.classList;
     const nextSide = cl.contains("demo-right") ? -1 : cl.contains("demo-centre") ? 0 : cl.contains("demo-hero") ? 0.6 : 1;
-    if (next === current && nextSide === side) return;
+    if (next === current && nextSide === side) { if (still) frame(); return; } // still: redraw anyway, for the sign-off clearing
     current = next; side = nextSide;
     if (still) frame();
   };
@@ -505,7 +520,8 @@ function start() {
   const tint = new Color(), rgb = { r: 0, g: 0, b: 0 };
   // Ink mode (the rabbit hole): the page goes black and the dots go chalk white, like the Executive Dysfunction pamphlet.
   const PURPLE = new Color(0x241526), BLACK = new Color(0x000000), PAPER = new Color(0xffffff), bgNow = new Color();
-  let ink = 0, linesMix = 0;
+  let ink = 0, linesMix = 0, avoidMix = 0;
+  const signoff = document.querySelector(".page-signoff");
   let raf = 0, t = 0, last = performance.now(), fpsT = 0, fpsN = 0, fps = 60;
 
   function frame(now = performance.now()) {
@@ -540,6 +556,18 @@ function start() {
     camera.position.copy(camPos);
     camera.lookAt(camLook);
     camera.updateMatrixWorld(); // the pointer ray below needs the new orientation, not last frame's
+
+    // Make room for the sign-off as it scrolls in.
+    if (signoff) {
+      const r = signoff.getBoundingClientRect(), W = innerWidth, H = innerHeight;
+      const seen = Math.min(1, Math.max(0, (H - r.top) / (r.height * 0.6)));
+      // The drawing sits in the lower right of its image; aim at that, not the image's centre.
+      const cx = r.left + r.width * 0.62, cy = r.top + r.height * 0.6;
+      avoidU.uAvoid.value.set((cx / W) * 2 - 1, 1 - (cy / H) * 2, (r.width * 0.58) / W * 2, (r.height * 0.62) / H * 2);
+      avoidMix = still ? seen : avoidMix + (seen - avoidMix) * Math.min(1, dt * 2.5);
+      avoidU.uAvoidMix.value = avoidMix * 1.4;
+      if (hud) hud.style.opacity = String(1 - avoidMix); // the readout steps aside too
+    }
 
     mesh.position.x = still ? shift : mesh.position.x + (shift - mesh.position.x) * 0.04;
 
