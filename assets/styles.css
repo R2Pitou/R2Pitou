@@ -1673,7 +1673,7 @@ body:has(.demo) .nav-dropdown > summary {
 .bunny-p::before {
   content: "";
   position: absolute;
-  left: -0.06em; /* left edge of the P, nudged a little further left; em so it scales with the heading */
+  left: -0.2em; /* a couple of pixels left of where centring put them; em so it scales with the heading */
   bottom: 0.84em;
   width: 0.98em;
   height: 0.61em;
