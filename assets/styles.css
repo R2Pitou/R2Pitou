@@ -1655,28 +1655,29 @@ body:has(.demo) .nav-dropdown > summary {
   color: #000;
   font-family: "Kdam Thmor Pro", "Noto Sans Khmer", sans-serif;
   font-size: clamp(1.9rem, 3.8vw, 2.7rem);
-  line-height: 1.1;
+  line-height: 1.5; /* room for the bunny ears when the heading wraps */
 }
 
-/* The "a" in "Passions" has bunny ears, traced by B. It's a research rabbit hole, after all. */
-/* Keep the word together; the inline-block "a" would otherwise let it break. */
+/* The P in "Passions" has bunny ears, traced by B. It's a research rabbit hole, after all. */
+/* Keep the word together; the inline-block "P" would otherwise let it break. */
 .bunny-word {
   white-space: nowrap;
 }
 
-.bunny-a {
+.bunny-p {
   position: relative;
   display: inline-block;
+  line-height: 1.1; /* fixed, so the ears' position doesn't depend on the heading's line height */
 }
 
-.bunny-a::before {
+.bunny-p::before {
   content: "";
   position: absolute;
   left: 50%;
-  bottom: 0.7em;
-  width: 1.1em;
-  height: 0.58em;
-  transform: translateX(-47%);
+  bottom: 0.84em;
+  width: 0.98em;
+  height: 0.61em;
+  transform: translateX(-48%);
   background: url("images/bunny-ears.svg") no-repeat center bottom / contain; /* traced by B */
   pointer-events: none;
 }
