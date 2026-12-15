@@ -1673,12 +1673,11 @@ body:has(.demo) .nav-dropdown > summary {
 .bunny-p::before {
   content: "";
   position: absolute;
-  left: 50%;
+  left: -0.06em; /* left edge of the P, nudged a little further left; em so it scales with the heading */
   bottom: 0.84em;
   width: 0.98em;
   height: 0.61em;
-  transform: translateX(-48%);
-  background: url("images/bunny-ears.svg") no-repeat center bottom / contain; /* traced by B */
+  background: url("images/bunny-ears.svg") no-repeat left bottom / contain; /* traced by B */
   pointer-events: none;
 }
 
