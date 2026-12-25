@@ -16,7 +16,8 @@ const motion = matchMedia("(prefers-reduced-motion: reduce)");
 const light = matchMedia("(prefers-color-scheme: light)");
 const signoff = document.querySelector(".page-signoff");
 const footerLine = document.querySelector(".site-footer > span");
-const artworkAreas = [stage, signoff, footerLine].filter(Boolean);
+// The fixed canvas continues behind the directory and footer, beyond the chapters.
+const artworkArea = document.body;
 
 function readPreference(key) {
   try { return localStorage.getItem(key) === "true"; } catch { return false; }
@@ -78,29 +79,21 @@ motion.addEventListener("change", sync);
 document.addEventListener("visibilitychange", sync);
 canvas.addEventListener("webglcontextlost", () => { unavailable = true; sync(); });
 if ("IntersectionObserver" in window) {
-  const visibleAreas = new Set();
-  const observer = new IntersectionObserver((entries) => {
-    for (const entry of entries) {
-      if (entry.isIntersecting) visibleAreas.add(entry.target);
-      else visibleAreas.delete(entry.target);
-    }
-    inView = visibleAreas.size > 0;
+  new IntersectionObserver(([entry]) => {
+    inView = entry.isIntersecting;
     sync();
-  });
-  artworkAreas.forEach((area) => observer.observe(area));
+  }).observe(artworkArea);
 } else {
-  const checkStage = () => {
-    const visible = artworkAreas.some((area) => {
-      const rect = area.getBoundingClientRect();
-      return rect.bottom > 0 && rect.top < innerHeight;
-    });
+  const checkArea = () => {
+    const rect = artworkArea.getBoundingClientRect();
+    const visible = rect.bottom > 0 && rect.top < innerHeight;
     if (visible === inView) return;
     inView = visible;
     sync();
   };
-  addEventListener("scroll", checkStage, { passive: true });
-  addEventListener("resize", checkStage);
-  checkStage();
+  addEventListener("scroll", checkArea, { passive: true });
+  addEventListener("resize", checkArea);
+  checkArea();
 }
 controls.hidden = false;
 sync();

@@ -12,7 +12,7 @@ npx esbuild _src/landing-dots/dots.js --bundle --minify --format=esm --target=es
 
 Each section on `index.html` has a `data-shape` attribute. That picks the formation (`grid`, `hole`, `vt`, `web`, `score`, `curtain`, `screen`, `noise`).
 
-Stop the dots freezes the artwork and remembers the setting in the browser. A visit with Stop or reduced motion already enabled draws a still frame of the grid. The CSS pattern is the fallback when WebGL is unavailable. Rendering and pointer interaction pause when the tab is hidden or the artwork is off-screen. The footer is part of the artwork, with clearings around the insignia and the credit line.
+Stop the dots freezes the artwork and remembers the setting in the browser. A visit with Stop or reduced motion already enabled draws a still frame of the grid. The CSS pattern is the fallback when WebGL is unavailable. Rendering and pointer interaction pause when the tab is hidden or the artwork is off-screen. The fixed canvas spans the whole landing page, including the directory and footer. Dots part around the insignia and the credit line.
 
 ## The security section's graph
 
