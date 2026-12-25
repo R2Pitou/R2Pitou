@@ -26,4 +26,24 @@
     <a href="https://r2pitou.github.io/cv/">CV</a>
     <a href="{{ '/arttu/' | relative_url }}">Contact</a>
   </nav>
+  <div class="site-settings">
+    {% if page.landing_dots %}
+    <div class="landing-controls" hidden>
+      <button type="button" class="landing-toggle" aria-describedby="dots-status">Stop the dots</button>
+      <label class="landing-low-work" title="Show static dots to reduce work on this device">
+        <input type="checkbox" id="dots-low-work" aria-describedby="dots-low-work-description"> Low work
+      </label>
+      <span class="visually-hidden" id="dots-low-work-description">Show static dots to reduce work on this device.</span>
+      <span class="visually-hidden" id="dots-status" role="status"></span>
+    </div>
+    {% endif %}
+    <div class="site-theme" hidden>
+      <label for="site-theme">Theme</label>
+      <select id="site-theme">
+        <option value="system">System</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+    </div>
+  </div>
 </header>

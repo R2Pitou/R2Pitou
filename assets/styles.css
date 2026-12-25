@@ -185,38 +185,64 @@ a {
 }
 
 .site-header,
-.site-theme,
 main,
 .site-footer {
   width: min(1160px, calc(100% - 32px));
   margin: 0 auto;
 }
 
-.site-theme:not([hidden]) {
-  display: flex;
+.site-settings {
+  display: none;
+  grid-column: 1 / -1;
+  justify-self: end;
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 0.5rem;
-  margin-bottom: 1rem;
+  gap: 0.25rem 0.65rem;
+  max-width: 100%;
+  background: var(--header-bg, var(--black));
+  color: var(--white);
+  font: 500 0.875rem/1.3 "Kantumruy Pro", system-ui, sans-serif;
+}
+
+.site-settings:has(> :not([hidden])) { display: flex; }
+
+.site-theme:not([hidden]),
+.landing-controls:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+}
+
+.landing-controls:not([hidden]) + .site-theme {
+  border-inline-start: 1px solid var(--control-border);
+  padding-inline-start: 0.65rem;
 }
 
 .site-theme label {
-  padding: 0 0.4rem;
-  background: var(--black);
-  color: var(--white);
-  font-weight: 600;
+  color: var(--muted);
 }
 
 .site-theme select {
-  min-height: 44px;
+  min-height: 32px;
   max-width: 100%;
-  padding: 0.35rem 0.55rem;
+  padding: 0.2rem 0.35rem;
   border: 1px solid var(--control-border);
-  border-radius: 8px;
-  background: var(--black);
+  border-radius: 5px;
+  background: var(--header-bg, var(--black));
   color: var(--white);
   font: inherit;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .skip-link {
@@ -239,11 +265,11 @@ main,
 }
 
 .site-header {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 14px 0;
+  gap: 0 16px;
+  padding: 14px 0 9px;
   border-bottom: 1px solid rgba(236, 153, 185, 0.08);
   margin-bottom: 24px;
 }
@@ -953,6 +979,7 @@ h2 {
 
 body:has(.reader),
 body:has(.landing) {
+  --header-bg: var(--lavender-bg);
   background: var(--lavender-bg);
   color: var(--lavender-text);
   --pink: var(--lavender-accent);
@@ -1513,8 +1540,10 @@ body:has(.landing) { isolation: isolate; }
 
 .landing-swatches li::before {
   content: "";
+  flex: none;
   width: 1.4rem;
   height: 1.4rem;
+  border: 1px solid var(--control-border);
   background: var(--c);
 }
 
@@ -1678,64 +1707,52 @@ body:has(.landing) { isolation: isolate; }
 .landing-stage:not(.dots-animated) .landing-hud,
 .landing-hud:empty { display: none; }
 
-.landing-controls {
-  width: fit-content;
-  max-width: 100%;
-  border: 1px solid var(--landing-line);
-  border-radius: 8px;
-  padding: 0.65rem;
-  background: var(--landing-panel);
-  font: 600 1rem/1.4 "Kantumruy Pro", system-ui, sans-serif;
-}
-
-.landing-control-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem 0.85rem;
-}
-
 .landing-toggle,
 .landing-low-work {
-  min-height: 44px;
-  border: 1px solid var(--control-border);
-  border-radius: 6px;
-  padding: 0.5rem 0.75rem;
+  min-height: 32px;
   font: inherit;
   cursor: pointer;
 }
 
 .landing-toggle {
-  background: var(--landing-gold);
-  color: var(--landing-bg);
+  padding: 0.2rem 0.5rem;
+  border: 1px solid var(--pink);
+  border-radius: 5px;
+  background: var(--header-bg, var(--black));
+  color: var(--pink);
+  font-weight: 600;
 }
 
-.landing-toggle:hover:not([aria-disabled="true"]) { background: var(--landing-pink); }
+.landing-toggle:hover:not([aria-disabled="true"]) {
+  background: var(--pink);
+  color: var(--header-bg, var(--black));
+}
 
 .landing-toggle[aria-disabled="true"] {
-  background: var(--landing-bg);
-  color: var(--landing-soft);
+  border-color: var(--control-border);
+  color: var(--muted);
   cursor: default;
 }
 
 .landing-low-work {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.35rem;
+  padding-inline: 0.15rem;
 }
 
 .landing-low-work input {
   flex: none;
-  width: 1.15rem;
-  height: 1.15rem;
+  width: 1rem;
+  height: 1rem;
   margin: 0;
-  accent-color: var(--landing-pink);
+  accent-color: var(--pink);
 }
 
-.landing-controls p {
-  margin: 0.35rem 0 0;
-  color: var(--landing-soft);
-  font-size: 0.9rem;
+@media (pointer: coarse) {
+  .site-theme select,
+  .landing-toggle,
+  .landing-low-work { min-height: 44px; }
 }
 
 /* Salary day: the card quotes the Telegram chat from that evening. Neutral greys plus the site's own colours. */
@@ -2128,7 +2145,20 @@ body:has(.landing) { isolation: isolate; }
   }
 
   .site-header {
-    flex-direction: column;
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 0.35rem;
+  }
+
+  .site-header nav { grid-column: 1 / -1; }
+
+  .site-settings {
+    column-gap: 0.5rem;
+    font-size: 0.8125rem;
+  }
+
+  .landing-controls:not([hidden]) + .site-theme {
+    border-inline-start: 0;
+    padding-inline-start: 0;
   }
 
   .brand {
@@ -2160,11 +2190,6 @@ body:has(.landing) { isolation: isolate; }
   }
 
   /* Phones with JS: a hamburger opens the nav full screen (without JS the pills wrap as before) */
-  .js-nav .site-header {
-    flex-direction: row;
-    align-items: center;
-  }
-
   .js-nav .nav-toggle {
     display: inline-flex;
     align-items: center;

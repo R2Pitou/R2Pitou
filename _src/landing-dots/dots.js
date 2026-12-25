@@ -9,7 +9,7 @@ import {
 const stage = document.querySelector(".landing-stage");
 const canvas = stage.querySelector(".landing-canvas");
 const hud = stage.querySelector(".landing-hud");
-const controls = stage.querySelector(".landing-controls");
+const controls = document.querySelector(".landing-controls");
 const toggle = controls.querySelector(".landing-toggle");
 const lowWork = controls.querySelector("#dots-low-work");
 const status = controls.querySelector("#dots-status");
@@ -55,6 +55,7 @@ function sync() {
     : unavailable ? "Static dots are shown because WebGL is unavailable."
     : stopped ? "Dots are stopped." : "Dot animation is on.";
   if (status.textContent !== message) status.textContent = message;
+  toggle.title = locked ? message : "";
 }
 
 toggle.addEventListener("click", () => {
