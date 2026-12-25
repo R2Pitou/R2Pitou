@@ -1,32 +1,99 @@
-// Landing page tech demo: a few thousand dots that rearrange themselves as you scroll.
-// Source for /assets/landing-demo.js. Rebuild after editing (see _src/landing-demo/README.md).
+// Landing page dots: a few thousand dots that rearrange themselves as you scroll.
+// Source for /assets/landing-dots.js. Rebuild after editing (see _src/landing-dots/README.md).
 import { VT_NODES, VT_LINKS } from "./vt-graph.js";
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Points, BufferGeometry, BufferAttribute, ShaderMaterial,
-  Color, Vector3, Vector4, Vector2, Raycaster, DynamicDrawUsage, SRGBColorSpace, LineSegments,
+  Color, Vector3, Vector2, Raycaster, DynamicDrawUsage, SRGBColorSpace, LineSegments,
 } from "three";
 
-const canvas = document.querySelector(".demo-canvas");
-const hud = document.querySelector(".demo-hud");
-const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-let still = reduce; // true when nothing should animate: reduced motion, or the stop button
-const small = Math.min(innerWidth, innerHeight) < 700;
+const stage = document.querySelector(".landing-stage");
+const canvas = stage.querySelector(".landing-canvas");
+const hud = stage.querySelector(".landing-hud");
+const controls = stage.querySelector(".landing-controls");
+const toggle = controls.querySelector(".landing-toggle");
+const lowWork = controls.querySelector("#dots-low-work");
+const status = controls.querySelector("#dots-status");
+const motion = matchMedia("(prefers-reduced-motion: reduce)");
+const light = matchMedia("(prefers-color-scheme: light)");
 
-let renderer;
-try {
-  renderer = new WebGLRenderer({ canvas, antialias: !small, powerPreference: "high-performance" });
-} catch (e) {
-  document.documentElement.classList.add("no-webgl");
+function readPreference(key) {
+  try { return localStorage.getItem(key) === "true"; } catch { return false; }
 }
 
-if (renderer) start();
+function savePreference(key, value) {
+  try { localStorage.setItem(key, String(value)); } catch {}
+}
 
-function start() {
+const stoppedKey = "working-draft.dots-stopped";
+const lowWorkKey = "working-draft.dots-low-work";
+let stopped = readPreference(stoppedKey);
+lowWork.checked = readPreference(lowWorkKey);
+let animation, unavailable = false, inView = false;
+
+function sync() {
+  const staticMode = motion.matches || lowWork.checked || stopped;
+  const visible = inView && !document.hidden;
+  if (visible && !staticMode && !animation && !unavailable) {
+    let renderer;
+    try {
+      renderer = new WebGLRenderer({ canvas, antialias: false });
+    } catch {
+      unavailable = true;
+    }
+    if (renderer) animation = setupAnimation(renderer);
+  }
+
+  const playing = visible && !staticMode && !unavailable;
+  stage.classList.toggle("dots-animated", playing);
+  animation?.setRunning(playing);
+
+  const locked = motion.matches || lowWork.checked || unavailable;
+  toggle.textContent = locked || stopped ? "Start the dots" : "Stop the dots";
+  toggle.setAttribute("aria-disabled", String(locked));
+  const message = motion.matches ? "Static dots follow your device’s reduced-motion setting."
+    : lowWork.checked ? "Static dots are on in Low work mode."
+    : unavailable ? "Static dots are shown because WebGL is unavailable."
+    : stopped ? "Dots are stopped." : "Dot animation is on.";
+  if (status.textContent !== message) status.textContent = message;
+}
+
+toggle.addEventListener("click", () => {
+  if (toggle.getAttribute("aria-disabled") === "true") return;
+  stopped = !stopped;
+  savePreference(stoppedKey, stopped);
+  sync();
+});
+lowWork.addEventListener("change", () => {
+  savePreference(lowWorkKey, lowWork.checked);
+  sync();
+});
+motion.addEventListener("change", sync);
+document.addEventListener("visibilitychange", sync);
+canvas.addEventListener("webglcontextlost", () => { unavailable = true; sync(); });
+if ("IntersectionObserver" in window) {
+  new IntersectionObserver(([entry]) => {
+    inView = entry.isIntersecting;
+    sync();
+  }).observe(stage);
+} else {
+  const checkStage = () => {
+    const rect = stage.getBoundingClientRect();
+    const visible = rect.bottom > 0 && rect.top < innerHeight;
+    if (visible === inView) return;
+    inView = visible;
+    sync();
+  };
+  addEventListener("scroll", checkStage, { passive: true });
+  addEventListener("resize", checkStage);
+  checkStage();
+}
+controls.hidden = false;
+sync();
+
+function setupAnimation(renderer) {
+  const small = Math.min(innerWidth, innerHeight) < 700;
   renderer.outputColorSpace = SRGBColorSpace;
-  renderer.setClearColor(0x241526);
-  renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1.5 : 2));
 
-  const BG = 0x241526;
   const scene = new Scene();
   const camera = new PerspectiveCamera(45, 1, 0.1, 200);
 
@@ -47,44 +114,24 @@ function start() {
   geo.setAttribute("position", posAttr);
   geo.setAttribute("color", colAttr);
   geo.setAttribute("size", sizeAttr);
-  // The sign-off in the bottom corner, and the footer line, get a clearing: anything that would land inside its ellipse on screen
-  // is pushed outward, smoothly (r' = sqrt(r² + mix)), so dots part around it instead of sitting on it.
-  const AVOID = `
-      uniform vec4 uAvoid[2];   // per clearing: centre x, y and radii x, y, in clip space
-      uniform float uAvoidMix[2];
-      vec4 avoid(vec4 p) {
-        for (int k = 0; k < 2; k++) {
-          if (uAvoidMix[k] < 0.001) continue;
-          vec2 d = (p.xy / p.w - uAvoid[k].xy) / uAvoid[k].zw;
-          float l = length(d);
-          vec2 dir = l > 1e-4 ? d / l : vec2(-0.7, 0.7);
-          p.xy = (uAvoid[k].xy + dir * sqrt(l * l + uAvoidMix[k]) * uAvoid[k].zw) * p.w;
-        }
-        return p;
-      }`;
-  const avoidU = {
-    uAvoid: { value: [new Vector4(2, -2, 0.1, 0.1), new Vector4(2, -2, 0.1, 0.1)] },
-    uAvoidMix: { value: [0, 0] },
-  };
   const material = new ShaderMaterial({
     uniforms: {
       uPx: { value: 1 },                                   // pixels per world unit at distance 1
       uFog: { value: 0.022 },
       uBg: { value: new Vector3(0x24 / 255, 0x15 / 255, 0x26 / 255) }, // the page background, in sRGB
-      ...avoidU,
     },
     vertexShader: `
       attribute float size;
       attribute vec3 color;
       uniform float uPx;
       varying vec3 vColor;
-      varying float vDepth;${AVOID}
+      varying float vDepth;
       void main() {
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         vColor = color;
         vDepth = -mv.z;
         gl_PointSize = size * uPx / vDepth;
-        gl_Position = avoid(projectionMatrix * mv);
+        gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: `
       uniform float uFog;
@@ -103,15 +150,15 @@ function start() {
   // Sticks between dots, only for the governance web. Same colours and fog as the dots, faded, no depth writes.
   const lineGeo = new BufferGeometry();
   const lineMat = new ShaderMaterial({
-    uniforms: { uFog: material.uniforms.uFog, uBg: material.uniforms.uBg, uAlpha: { value: 0 }, ...avoidU },
+    uniforms: { uFog: material.uniforms.uFog, uBg: material.uniforms.uBg, uAlpha: { value: 0 } },
     vertexShader: `
       attribute vec3 color;
       varying vec3 vColor;
-      varying float vDepth;${AVOID}
+      varying float vDepth;
       void main() {
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         vColor = color; vDepth = -mv.z;
-        gl_Position = avoid(projectionMatrix * mv);
+        gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: `
       uniform float uFog, uAlpha;
@@ -478,11 +525,11 @@ function start() {
   // ---- Which formation is showing depends on which section is in the middle of the screen.
   let current = F.grid, side = 0.6;
   const sections = document.querySelectorAll("[data-shape]");
-  // The section nearest the middle of the screen wins. Checked on scroll, at most once a frame,
-  // so jumping straight to an anchor or landing between two sections still picks the right one.
-  let queued = false;
+  // Check the section nearest the middle of the screen after scrolling or resuming.
+  let sectionDirty = true;
+  const markSectionDirty = () => { sectionDirty = true; };
   const pick = () => {
-    queued = false;
+    sectionDirty = false;
     const mid = innerHeight / 2;
     let best = null, bestD = Infinity;
     sections.forEach((el) => {
@@ -494,49 +541,48 @@ function start() {
     const next = F[best.dataset.shape];
     // Keep the shape on whichever side the text isn't.
     const cl = best.classList;
-    const nextSide = cl.contains("demo-right") ? -1 : cl.contains("demo-centre") ? 0 : cl.contains("demo-hero") ? 0.6 : 1;
-    if (next === current && nextSide === side) { if (still) frame(); return; } // still: redraw anyway, for the sign-off clearing
+    const nextSide = cl.contains("landing-right") ? -1 : cl.contains("landing-centre") ? 0 : cl.contains("landing-hero") ? 0.6 : 1;
     current = next; side = nextSide;
-    if (still) frame();
   };
-  const watch = () => { if (!queued) { queued = true; requestAnimationFrame(pick); } };
-  addEventListener("scroll", watch, { passive: true });
 
   // ---- Pointer: dots near it get out of the way.
   const pointer = new Vector2(9, 9), ray = new Raycaster();
   let pointerActive = false;
-  addEventListener("pointermove", (e) => {
+  const movePointer = (e) => {
+    if (e.pointerType === "touch") return;
     pointer.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
     pointerActive = true;
-  }, { passive: true });
-  document.addEventListener("pointerleave", () => { pointerActive = false; });
+  };
+  const clearPointer = () => { pointerActive = false; };
 
   function resize() {
     const w = innerWidth, h = innerHeight;
-    renderer.setSize(w, h, false);
+    renderer.setDrawingBufferSize(w, h, Math.min(devicePixelRatio, 1.5));
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     material.uniforms.uPx.value = (h * renderer.getPixelRatio()) / (2 * Math.tan((camera.fov * Math.PI) / 360));
-    if (still) frame();
+    markSectionDirty();
   }
-  addEventListener("resize", () => { resize(); watch(); });
 
   const camPos = new Vector3(0, 30, 40), camLook = new Vector3(), tv = new Vector3();
   const tint = new Color(), rgb = { r: 0, g: 0, b: 0 };
-  // Ink mode (the rabbit hole): the page goes black and the dots go chalk white, like the Executive Dysfunction pamphlet.
-  const PURPLE = new Color(0x241526), BLACK = new Color(0x000000), PAPER = new Color(0xffffff), bgNow = new Color();
+  const background = new Color(), inkBackground = new Color(), chalk = new Color(), bgNow = new Color();
+  function updatePalette() {
+    const theme = document.documentElement.dataset.theme;
+    const useLight = theme === "light" || (!theme && light.matches);
+    background.setHex(useLight ? 0xf7edf4 : 0x241526);
+    inkBackground.setHex(useLight ? 0xeee4eb : 0x000000);
+    chalk.setHex(useLight ? 0x312333 : 0xffffff);
+  }
   let ink = 0, linesMix = 0;
-  const clear = [
-    // The drawing sits in the lower right of its image; aim at that, not the image's centre.
-    { el: document.querySelector(".page-signoff"), fx: 0.62, fy: 0.6, rx: 0.58, ry: 0.62, pad: 0, mix: 0 },
-    { el: document.querySelector(".site-footer > span"), fx: 0.5, fy: 0.5, rx: 0.62, ry: 0.5, pad: 26, mix: 0 },
-  ];
-  let raf = 0, t = 0, last = performance.now(), fpsT = 0, fpsN = 0, fps = 60;
+  let running = false, raf = 0, t = 0, last = 0, fpsT = 0, fpsN = 0;
 
-  function frame(now = performance.now()) {
+  function frame(now) {
+    if (!running || document.hidden || motion.matches) return;
+    if (sectionDirty) pick();
     const raw = (now - last) / 1000, dt = Math.min(raw, 0.05); // capped for animation, raw for the fps readout
     last = now;
-    if (!still) t += dt;
+    t += dt;
 
     // Camera eases toward the formation's preferred spot, with a little pointer parallax.
     // Back the camera off until the formation's width (w) fits, so narrow screens don't clip it.
@@ -552,35 +598,21 @@ function start() {
     const shift = Math.sign(side) * k * spread * camLen * back;
     // Thin the fog by the same amount, or a backed-off camera sees mostly fog.
     material.uniforms.uFog.value = 0.022 / back;
-    ink = still ? (current.ink ? 1 : 0) : ink + ((current.ink ? 1 : 0) - ink) * Math.min(1, dt * 3);
-    linesMix = still ? (current.lines ? 1 : 0) : linesMix + ((current.lines ? 1 : 0) - linesMix) * Math.min(1, dt * 1.5);
-    bgNow.copy(PURPLE).lerp(BLACK, ink);
+    ink += ((current.ink ? 1 : 0) - ink) * Math.min(1, dt * 3);
+    linesMix += ((current.lines ? 1 : 0) - linesMix) * Math.min(1, dt * 1.5);
+    bgNow.copy(background).lerp(inkBackground, ink);
     renderer.setClearColor(bgNow);
     bgNow.getRGB(rgb, SRGBColorSpace);
     material.uniforms.uBg.value.set(rgb.r, rgb.g, rgb.b);
     tv.set(current.cam[0] * back + (pointerActive ? pointer.x * 1.2 : 0), current.cam[1] + (pointerActive ? pointer.y * 0.8 : 0), current.cam[2] * back);
-    still ? camPos.copy(tv) : camPos.lerp(tv, 0.03);
+    camPos.lerp(tv, 0.03);
     tv.set(...current.look);
-    still ? camLook.copy(tv) : camLook.lerp(tv, 0.04);
+    camLook.lerp(tv, 0.04);
     camera.position.copy(camPos);
     camera.lookAt(camLook);
     camera.updateMatrixWorld(); // the pointer ray below needs the new orientation, not last frame's
 
-    // Make room for the sign-off and the footer line as they scroll in.
-    // Each gets an ellipse around a point of it (fx, fy share of its box) with radii (rx, ry share of its box).
-    for (let k = 0; k < clear.length; k++) {
-      const c = clear[k];
-      if (!c.el) continue;
-      const r = c.el.getBoundingClientRect(), W = innerWidth, H = innerHeight;
-      const seen = Math.min(1, Math.max(0, (H - r.top) / (r.height * 0.6 + 20)));
-      const cx = r.left + r.width * c.fx, cy = r.top + r.height * c.fy;
-      avoidU.uAvoid.value[k].set((cx / W) * 2 - 1, 1 - (cy / H) * 2, (r.width * c.rx + c.pad) / W * 2, (r.height * c.ry + c.pad) / H * 2);
-      c.mix = still ? seen : c.mix + (seen - c.mix) * Math.min(1, dt * 2.5);
-      avoidU.uAvoidMix.value[k] = c.mix * 1.4;
-    }
-    if (hud && clear[0].el) hud.style.opacity = String(1 - clear[0].mix); // the readout steps aside for the sign-off
-
-    mesh.position.x = still ? shift : mesh.position.x + (shift - mesh.position.x) * 0.04;
+    mesh.position.x += (shift - mesh.position.x) * 0.04;
 
     // The pointer is a ray from the camera. Dots close to that ray, at any depth, get pushed off it sideways.
     let ox = 0, oy = 0, oz = 0, rx = 0, ry = 0, rz = 0;
@@ -603,14 +635,14 @@ function start() {
           out.ry += (2.4 - d);
         }
       }
-      const a = still ? 1 : Math.min(1, speed[i] * dt * 60), j = i * 3;
+      const a = Math.min(1, speed[i] * dt * 60), j = i * 3;
       pos[j] += (out.x - pos[j]) * a; pos[j + 1] += (out.y - pos[j + 1]) * a; pos[j + 2] += (out.z - pos[j + 2]) * a;
       rot[j] += (out.rx - rot[j]) * a; rot[j + 1] += (out.ry - rot[j + 1]) * a; rot[j + 2] += (out.rz - rot[j + 2]) * a;
       scl[i] += (out.s - scl[i]) * a;
       posAttr.array[j] = pos[j]; posAttr.array[j + 1] = pos[j + 1]; posAttr.array[j + 2] = pos[j + 2];
       sizeAttr.array[i] = DOT * scl[i];
       tint.copy(base[i]);
-      if (ink > 0.001) tint.lerp(PAPER, ink); // in the rabbit hole everything is chalk on black
+      if (ink > 0.001) tint.lerp(chalk, ink);
       if (out.tint) tint.lerp(out.tint, out.tintAmt);
       tint.getRGB(rgb, SRGBColorSpace);
       colAttr.array[j] = rgb.r; colAttr.array[j + 1] = rgb.g; colAttr.array[j + 2] = rgb.b;
@@ -632,37 +664,41 @@ function start() {
     sizeAttr.needsUpdate = true;
     renderer.render(scene, camera);
 
-    if (hud) {
-      fpsN++; fpsT += raw;
-      if (fpsT > 0.5) { fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0;
-        hud.textContent = `${N.toLocaleString("en")} dots · ${current.label}${still ? "" : ` · ${fps} fps`} · purpose: none`;
-      }
+    fpsN++; fpsT += raw;
+    if (fpsT > 0.5) {
+      hud.textContent = `${N.toLocaleString("en")} dots · ${current.label} · ${Math.round(fpsN / fpsT)} fps · purpose: none`;
+      fpsN = 0; fpsT = 0;
     }
-    if (!still) raf = requestAnimationFrame(frame);
+    raf = requestAnimationFrame(frame);
   }
 
-  resize();
-  document.documentElement.classList.add("has-demo");
-  pick(); // someone may arrive mid-page, from a #link or a reload
-  if (reduce && hud) hud.textContent = `${N.toLocaleString("en")} dots · holding still, as requested`;
-
-  // A button to stop the dots, for anyone who finds them distracting. Starts as "stopped" if the OS asks for less motion.
-  const toggle = document.querySelector(".demo-toggle");
-  const label = () => {
-    toggle.textContent = still ? "Start the dots" : "Stop the dots";
-    toggle.setAttribute("aria-pressed", String(still));
-  };
-  if (toggle) {
-    toggle.hidden = false;
-    label();
-    toggle.addEventListener("click", () => {
-      still = !still;
-      cancelAnimationFrame(raf); // never leave a second loop running
-      label();
-      if (hud && still) hud.textContent = `${N.toLocaleString("en")} dots · stopped`;
+  return {
+    setRunning(next) {
+      if (next === running) return;
+      running = next;
+      if (!running) {
+        cancelAnimationFrame(raf);
+        removeEventListener("scroll", markSectionDirty);
+        removeEventListener("resize", resize);
+        removeEventListener("pointermove", movePointer);
+        document.removeEventListener("pointerleave", clearPointer);
+        light.removeEventListener("change", updatePalette);
+        document.removeEventListener("site-theme-change", updatePalette);
+        clearPointer();
+        hud.textContent = "";
+        return;
+      }
+      resize();
+      updatePalette();
+      addEventListener("scroll", markSectionDirty, { passive: true });
+      addEventListener("resize", resize);
+      addEventListener("pointermove", movePointer, { passive: true });
+      document.addEventListener("pointerleave", clearPointer);
+      light.addEventListener("change", updatePalette);
+      document.addEventListener("site-theme-change", updatePalette);
       last = performance.now();
-      frame();
-    });
-  }
-  frame();
+      fpsN = 0; fpsT = 0;
+      raf = requestAnimationFrame(frame);
+    },
+  };
 }

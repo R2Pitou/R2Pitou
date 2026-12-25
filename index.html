@@ -6,29 +6,37 @@ image: /assets/images/about-arttu-pitou-at-01.jpg
 image_alt: On a stage set with a gramophone and patterned wallpaper, Arttu lounges on a black leather Chesterfield sofa in orange trousers, reading a “Muscle Power” magazine.
 ---
 
-<canvas class="demo-canvas" aria-hidden="true"></canvas>
+<div class="landing landing-stage">
+  <canvas class="landing-canvas" aria-hidden="true"></canvas>
+  <div class="landing-controls" hidden>
+    <div class="landing-control-row">
+      <button type="button" class="landing-toggle" aria-describedby="dots-status">Stop the dots</button>
+      <label class="landing-low-work"><input type="checkbox" id="dots-low-work"> Low work (static dots)</label>
+    </div>
+    <p id="dots-status" role="status"></p>
+  </div>
 
-<div class="demo">
-
-  <section class="demo-hero" data-shape="grid" aria-labelledby="demo-title">
-    <p class="demo-kicker">Arttu Pitou At · អាតពិទូ</p>
-    <h1 id="demo-title">IT for schools.<br>Seeking Patterns<br><em>Connecting Dots</em></h1>
-    <p class="demo-lede">I do IT, security and digital transformation for schools in Cambodia. I also teach, write songs and sometimes stand on a stage. The dots don’t do anything useful. Move the mouse and they get out of the way, which is more than most meetings manage.</p>
-    <p class="demo-hint">Scroll for text. Or don’t. The dots keep going either way.</p>
+  <section class="landing-hero" data-shape="grid" aria-labelledby="landing-title">
+    <div class="landing-hero-copy">
+      <p class="landing-kicker">Arttu Pitou At · អាតពិទូ</p>
+      <h1 id="landing-title">IT for schools.<br>Seeking Patterns<br><em>Connecting Dots</em></h1>
+      <p class="landing-lede">I do IT, security and digital transformation for schools in Cambodia. I also teach, write songs and sometimes stand on a stage. The dots don’t do anything useful. Move the mouse and they get out of the way, which is more than most meetings manage.</p>
+      <p class="landing-hint">Scroll for text. The dots have their own itinerary.</p>
+    </div>
   </section>
 
-  <section class="demo-panel demo-ink" data-shape="hole" aria-labelledby="ch-scope">
-    <p class="demo-num">01 · Background</p>
+  <section class="landing-panel landing-ink" data-shape="hole" aria-labelledby="ch-scope">
+    <p class="landing-num">01 · Background</p>
     <h2 id="ch-scope">Jack of All Nerdy <span class="bunny-word"><span class="bunny-p">P</span>assions</span></h2>
     <p>I’ve done a lot... From a bartender to an academic head of a multi-campus school. From able seaman to a server cryptid.</p>
     <p>My previous careers include a chef, barmaid, hospitality management, graphic &amp; Web design, real estate photography, technical SEO, digital marketing copywriter, K-12 Teacher and Digital Transformation Supervisor.</p>
     <p>I follow my interests and can acquire skills and knowledge comparable to formal qualifications by taking the hyperfocus highway to research rabbit hole*</p>
-    <p class="demo-small">*Downsides of R.R.H include elevated monotropism with a total time-blindness and suppression of human needs. Processing can take up to 42-hours.<br>
+    <p class="landing-small">*Downsides of R.R.H include elevated monotropism with a total time-blindness and suppression of human needs. Processing can take up to 42-hours.<br>
     For an illustrated pamphlet, see <a href="https://drive.google.com/file/d/11EopBMaKNknAAt27nWVXObb8w0G8vU-8/view?usp=sharing">Executive Dysfunction by Autistic ADHD.pdf</a></p>
   </section>
 
-  <section class="demo-panel demo-right demo-tg" data-shape="vt" aria-labelledby="ch-security">
-    <p class="demo-num">02 · Security</p>
+  <section class="landing-panel landing-right landing-tg" data-shape="vt" aria-labelledby="ch-security">
+    <p class="landing-num">02 · Security</p>
     <h2 id="ch-security">The Salary Day Trojan</h2>
     <p>Since November 2025, someone has been sending malware to the parents, teachers and staff of one school, through Telegram accounts they hijacked earlier and kept. Every few months they wake one up and send a new file, named for whoever is on the other end.</p>
     <div class="tg" role="log" aria-label="The five files, as they arrived on Telegram">
@@ -55,14 +63,14 @@ image_alt: On a stage set with a gramophone and patterned wallpaper, Arttu loung
         <div class="tg-doc"><span class="tg-icon" aria-hidden="true"></span><span><strong lang="km">បញ្ជីឈ្មោះអ្នកអញ្ជើញសម្រាប់សន្និសីទកំណែទម្រង់គោលនយោបាយដ៏សំខាន់_xlsx.z</strong><span class="tg-size">A spreadsheet. Actually a ZIP with a Windows program in it.</span></span></div>
       </div>
     </div>
-    <p class="demo-links"><a href="{{ '/security/salary-day-trojan/' | relative_url }}">The first one, in detail</a> <a href="https://www.virustotal.com/graph/embed/g97dcd57da05e47ce8cff132c2d7d18b0b16c3e66adf849a1851fd35cdc34d822?theme=dark">VirusTotal graph</a> <a href="https://www.virustotal.com/gui/collection/c492778a8377afa4e7d65b4015a176953014dbd1457d3ed0064740a39cf22160/iocs">All samples</a></p>
+    <p class="landing-links"><a href="{{ '/security/salary-day-trojan/' | relative_url }}">The first one, in detail</a> <a href="https://www.virustotal.com/graph/embed/g97dcd57da05e47ce8cff132c2d7d18b0b16c3e66adf849a1851fd35cdc34d822?theme=dark">VirusTotal graph</a> <a href="https://www.virustotal.com/gui/collection/c492778a8377afa4e7d65b4015a176953014dbd1457d3ed0064740a39cf22160/iocs">All samples</a></p>
   </section>
 
-  <section class="demo-panel" data-shape="web" aria-labelledby="ch-systems">
-    <p class="demo-num">03 · Governance</p>
+  <section class="landing-panel" data-shape="web" aria-labelledby="ch-systems">
+    <p class="landing-num">03 · Governance</p>
     <h2 id="ch-systems">Holding the web together</h2>
     <p>Governance is understanding the whole web of things that can go wrong, and trying to hold it together. People think it’s boring and tedious. I find it fascinating. A well-planned system is invisible, reduces harm without anyone noticing, and protects everyone inside it.</p>
-    <dl class="demo-defs">
+    <dl class="landing-defs">
       <dt><a href="{{ '/governance/why-teachers-hate-the-it-department/' | relative_url }}">Why Teachers Hate the IT Department?</a></dt>
       <dd>For teachers. Every school has a Dave.</dd>
       <dt><a href="{{ '/governance/cambodias-digital-future-needs-more-than-new-apps/' | relative_url }}">Cambodia’s Digital Future Needs More Than New Apps</a></dt>
@@ -74,49 +82,49 @@ image_alt: On a stage set with a gramophone and patterned wallpaper, Arttu loung
       <dt><a href="https://www.jotform.com/app/230654025213444">Phnom Penh Players child protection policy</a></dt>
       <dd>For parents. Rewrote it in 2023, with a Khmer translation, an <a href="https://soundcloud.com/phnom-penh-players/sets/csp-audio-voice-options">audiobook</a>, and an app full of signable forms, so the troupe can safely ignore them.</dd>
     </dl>
-    <p class="demo-links"><a href="{{ '/googleworkspaceadmin/' | relative_url }}">Google Workspace portfolio</a></p>
+    <p class="landing-links"><a href="{{ '/googleworkspaceadmin/' | relative_url }}">Google Workspace portfolio</a></p>
   </section>
 
-  <section class="demo-panel demo-right" data-shape="rings" aria-labelledby="ch-colour">
-    <p class="demo-num">04 · Other output</p>
+  <section class="landing-panel landing-right" data-shape="rings" aria-labelledby="ch-colour">
+    <p class="landing-num">04 · Other output</p>
     <h2 id="ch-colour">Music, a toy, and four colours.</h2>
     <p>I make music as ATP2. I built a <a href="{{ '/polyrhythm/' | relative_url }}">polyrhythm playground</a>. The classroom tools I still recommend are on <a href="https://eduops.working-draft.org/">EduOps</a>. Four colours in the open colour-names database are named by me, because I asked and nobody said no. The dots are painted in them.</p>
-    <ul class="demo-swatches" aria-label="Colours I’ve named">
+    <ul class="landing-swatches" aria-label="Colours I’ve named">
       <li style="--c:#f0a3bc">Alien Conspiracy Pink</li>
       <li style="--c:#006767">Teal Beak</li>
       <li style="--c:#bfd8bf">Thistleberry Green</li>
       <li style="--c:#ff6989">Berlin Pink</li>
     </ul>
     <figure><img src="{{ '/assets/images/about-arttu-pitou-at-hero.png' | relative_url }}" alt="Me in a ruffled pink gown, purple wig and silver heels, sprawled across a sofa draped in green screen." loading="lazy"></figure>
-    <p class="demo-links"><a href="https://www.youtube.com/@ATP2-Music">ATP2 on YouTube</a> <a href="https://atp2.bandcamp.com/follow_me">Bandcamp</a></p>
+    <p class="landing-links"><a href="https://www.youtube.com/@ATP2-Music">ATP2 on YouTube</a> <a href="https://atp2.bandcamp.com/follow_me">Bandcamp</a></p>
   </section>
 
-  <section class="demo-panel" data-shape="curtain" aria-labelledby="ch-theatre">
-    <p class="demo-num">05 · Theatre</p>
+  <section class="landing-panel" data-shape="curtain" aria-labelledby="ch-theatre">
+    <p class="landing-num">05 · Theatre</p>
     <h2 id="ch-theatre">Amateur theatre, since 2018.</h2>
     <p>I’m part of <a href="https://www.phnompenhplayers.org/">Phnom Penh Players</a>, a non-profit theatre troupe. My first show was the Christmas pantomime <em>Jack and the Baked Beanstalk</em>, where I played Gill, Jill’s hairier sister. I was also the MC in <a href="https://www.youtube.com/watch?v=dKI-EnvrKbk"><em>Shanghai Cabaret</em></a> (2019).</p>
     <p>I spent several years in the committee as MarComm, chasing words from press Releases to In-Memoriams</p>
     <figure><img src="{{ '/assets/images/about-arttu-pitou-at-01.webp' | relative_url }}" alt="On a stage set with a gramophone and patterned wallpaper, I lounge on a black leather Chesterfield sofa in orange trousers, reading a “Muscle Power” magazine." loading="lazy"></figure>
-    <p class="demo-links"><a href="https://go.phnompenhplayers.org/edgar">In Memoriam: Edgar Dāle</a></p>
+    <p class="landing-links"><a href="https://go.phnompenhplayers.org/edgar">In Memoriam: Edgar Dāle</a></p>
   </section>
 
-  <section class="demo-panel demo-right" data-shape="screen" aria-labelledby="ch-made">
-    <p class="demo-num">06 · Video</p>
+  <section class="landing-panel landing-right" data-shape="screen" aria-labelledby="ch-made">
+    <p class="landing-num">06 · Video</p>
     <h2 id="ch-made">Property of the week. Under two minutes.</h2>
     <p>As Multimedia Coordinator at a Phnom Penh real estate agency, I made a property video every week. I wrote the script, shot it, and coached the presenter through the script and the pronunciation. In the edit I replaced the stock track with something calmer, cut on the beat, and kept every episode under two minutes. Nobody asked for under two minutes. It just seemed polite.</p>
     <figure>
-      <button type="button" class="demo-video" data-video="VeYYC_dm5ZE" data-title="Property of the week: a renovated riverside townhouse" aria-label="Play the Property of the week video">
+      <button type="button" class="landing-video" data-video="VeYYC_dm5ZE" data-title="Property of the week: a renovated riverside townhouse" aria-label="Play the Property of the week video">
         <img src="{{ '/assets/images/property-of-the-week.jpg' | relative_url }}" alt="A sunny balcony view over the rooftops of central Phnom Penh, from the Property of the week video." loading="lazy">
-        <span class="demo-video-play" aria-hidden="true">▶</span>
+        <span class="landing-video-play" aria-hidden="true">▶</span>
       </button>
     </figure>
-    <p class="demo-small">Before IT I was a graphic designer, photographer and web designer. I also made this page, so you can judge that for yourself.</p>
+    <p class="landing-small">Before IT I was a graphic designer, photographer and web designer. I also made this page, so you can judge that for yourself.</p>
   </section>
 
-  <section class="demo-panel" data-shape="noise" aria-labelledby="ch-issues">
-    <p class="demo-num">07 · Patch notes</p>
+  <section class="landing-panel" data-shape="noise" aria-labelledby="ch-issues">
+    <p class="landing-num">07 · Patch notes</p>
     <h2 id="ch-issues">Patch Notes, more or less.</h2>
-    <ul class="demo-issues">
+    <ul class="landing-issues">
       <li><strong>Notices when patterns are patterning.</strong></li>
       <li><strong>Records everything (for governance and delayed processing)</strong> Policies, runbooks, handovers. The next person doesn’t start from zero.</li>
       <li><strong>Proudly Organic, Nordic-quality AuDHD.</strong> Good for systems thinking and hyperfocus. Terrible for social cues &amp; office politics.</li>
@@ -125,24 +133,27 @@ image_alt: On a stage set with a gramophone and patterned wallpaper, Arttu loung
     </ul>
   </section>
 
-  <section id="hire" class="demo-panel demo-centre" data-shape="grid" aria-labelledby="ch-hire">
-    <p class="demo-num">08 · Hire</p>
+  <section id="hire" class="landing-panel landing-centre" data-shape="grid" aria-labelledby="ch-hire">
+    <p class="landing-num">08 · Hire</p>
     <h2 id="ch-hire">Someone sent you here.</h2>
     <p>Probably a friend of mine. That’s how this usually works. I’m looking for work in IT and security for schools, digital transformation, EdTech and training. The CV has the dates and the details. If it fits, thank whoever sent you.</p>
-    <div class="demo-actions">
+    <div class="landing-actions">
       <a href="https://r2pitou.github.io/cv/">Read the CV</a>
       <a href="{{ '/arttu/' | relative_url }}">Get in touch</a>
     </div>
   </section>
 
-  <section id="articles" class="demo-more" aria-labelledby="more-title">
+  <p class="landing-hud" aria-hidden="true"></p>
+</div>
+
+<section id="articles" class="landing landing-more" aria-labelledby="more-title">
     <h2 id="more-title">Also on this site</h2>
-    <div class="demo-more-grid">
+    <div class="landing-more-grid">
       <div>
         <h3>Writing</h3>
         {% assign articles_temp = site.pages | where_exp: "item", "item.path contains 'articles/'" | where_exp: "item", "item.title" %}
         {% assign sorted_articles = articles_temp | sort: "date" | reverse %}
-        <ul class="demo-article-list">
+        <ul class="landing-article-list">
           {% for article in sorted_articles %}
             <li><a href="{{ article.url | relative_url }}">{{ article.title }}</a>{% if article.date %} <time datetime="{{ article.date | date_to_xmlschema }}">{{ article.date | date: "%b %Y" }}</time>{% endif %}</li>
           {% endfor %}
@@ -150,7 +161,7 @@ image_alt: On a stage set with a gramophone and patterned wallpaper, Arttu loung
       </div>
       <div>
         <h3>Elsewhere here</h3>
-        <ul class="demo-article-list">
+        <ul class="landing-article-list">
           <li><a href="{{ '/whims/' | relative_url }}">Whim Du Jour</a></li>
           <li><a href="{{ '/technology/tools-for-use-dont-lose/' | relative_url }}">Tools for Use (Don’t Lose)</a></li>
           <li><a href="{{ '/polyrhythm/clock/' | relative_url }}">Polyrhythm clock</a></li>
@@ -159,27 +170,15 @@ image_alt: On a stage set with a gramophone and patterned wallpaper, Arttu loung
         </ul>
       </div>
     </div>
-  </section>
+</section>
 
-  <p class="demo-hud" aria-hidden="true">Loading dots…</p>
-  <button type="button" class="demo-toggle" aria-pressed="false" hidden>Stop the dots</button>
-</div>
-
-<script type="module" src="{{ '/assets/landing-demo.js' | relative_url }}"></script>
+<script type="module" src="{{ '/assets/landing-dots.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
 <script>
 // The video loads in place when clicked, so YouTube only shows up if asked.
-document.querySelectorAll(".demo-video").forEach(btn => btn.addEventListener("click", () => {
+document.querySelectorAll(".landing-video").forEach(btn => btn.addEventListener("click", () => {
   const wrap = document.createElement("div");
-  wrap.className = "demo-video-frame";
+  wrap.className = "landing-video-frame";
   wrap.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${btn.dataset.video}?autoplay=1&rel=0" title="${btn.dataset.title}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
   btn.replaceWith(wrap);
 }));
-// The Salary Day chat arrives a message at a time as you scroll, unless motion is turned down.
-if ("IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-  document.documentElement.classList.add("tg-anim");
-  const seen = new IntersectionObserver((entries) => entries.forEach((e) => {
-    if (e.isIntersecting) { e.target.classList.add("seen"); seen.unobserve(e.target); }
-  }), { rootMargin: "0px 0px -12% 0px" });
-  document.querySelectorAll(".tg > *").forEach((m) => seen.observe(m));
-}
 </script>
