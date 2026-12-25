@@ -3,7 +3,7 @@
 import { VT_NODES, VT_LINKS } from "./vt-graph.js";
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Points, BufferGeometry, BufferAttribute, ShaderMaterial,
-  Color, Vector3, Vector2, Raycaster, DynamicDrawUsage, SRGBColorSpace, LineSegments,
+  Color, Vector3, Vector4, Vector2, Raycaster, DynamicDrawUsage, SRGBColorSpace, LineSegments,
 } from "three";
 
 const stage = document.querySelector(".landing-stage");
@@ -11,10 +11,12 @@ const canvas = stage.querySelector(".landing-canvas");
 const hud = stage.querySelector(".landing-hud");
 const controls = document.querySelector(".landing-controls");
 const toggle = controls.querySelector(".landing-toggle");
-const lowWork = controls.querySelector("#dots-low-work");
 const status = controls.querySelector("#dots-status");
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
 const light = matchMedia("(prefers-color-scheme: light)");
+const signoff = document.querySelector(".page-signoff");
+const footerLine = document.querySelector(".site-footer > span");
+const artworkAreas = [stage, signoff, footerLine].filter(Boolean);
 
 function readPreference(key) {
   try { return localStorage.getItem(key) === "true"; } catch { return false; }
@@ -25,15 +27,22 @@ function savePreference(key, value) {
 }
 
 const stoppedKey = "working-draft.dots-stopped";
-const lowWorkKey = "working-draft.dots-low-work";
 let stopped = readPreference(stoppedKey);
-lowWork.checked = readPreference(lowWorkKey);
+// Carry forward the static setting from before Low work and Stop were combined.
+try {
+  const oldKey = "working-draft.dots-low-work";
+  if (localStorage.getItem(oldKey) === "true") {
+    stopped = true;
+    localStorage.setItem(stoppedKey, "true");
+  }
+  localStorage.removeItem(oldKey);
+} catch {}
 let animation, unavailable = false, inView = false;
 
 function sync() {
-  const staticMode = motion.matches || lowWork.checked || stopped;
+  const staticMode = motion.matches || stopped;
   const visible = inView && !document.hidden;
-  if (visible && !staticMode && !animation && !unavailable) {
+  if (visible && !animation && !unavailable) {
     let renderer;
     try {
       renderer = new WebGLRenderer({ canvas, antialias: false });
@@ -43,15 +52,16 @@ function sync() {
     if (renderer) animation = setupAnimation(renderer);
   }
 
-  const playing = visible && !staticMode && !unavailable;
+  const rendered = visible && !unavailable && !!animation;
+  const playing = rendered && !staticMode;
+  stage.classList.toggle("dots-rendered", rendered);
   stage.classList.toggle("dots-animated", playing);
-  animation?.setRunning(playing);
+  animation?.setMode(playing ? "playing" : rendered ? "still" : "hidden");
 
-  const locked = motion.matches || lowWork.checked || unavailable;
+  const locked = motion.matches || unavailable;
   toggle.textContent = locked || stopped ? "Start the dots" : "Stop the dots";
   toggle.setAttribute("aria-disabled", String(locked));
   const message = motion.matches ? "Static dots follow your device’s reduced-motion setting."
-    : lowWork.checked ? "Static dots are on in Low work mode."
     : unavailable ? "Static dots are shown because WebGL is unavailable."
     : stopped ? "Dots are stopped." : "Dot animation is on.";
   if (status.textContent !== message) status.textContent = message;
@@ -64,22 +74,26 @@ toggle.addEventListener("click", () => {
   savePreference(stoppedKey, stopped);
   sync();
 });
-lowWork.addEventListener("change", () => {
-  savePreference(lowWorkKey, lowWork.checked);
-  sync();
-});
 motion.addEventListener("change", sync);
 document.addEventListener("visibilitychange", sync);
 canvas.addEventListener("webglcontextlost", () => { unavailable = true; sync(); });
 if ("IntersectionObserver" in window) {
-  new IntersectionObserver(([entry]) => {
-    inView = entry.isIntersecting;
+  const visibleAreas = new Set();
+  const observer = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (entry.isIntersecting) visibleAreas.add(entry.target);
+      else visibleAreas.delete(entry.target);
+    }
+    inView = visibleAreas.size > 0;
     sync();
-  }).observe(stage);
+  });
+  artworkAreas.forEach((area) => observer.observe(area));
 } else {
   const checkStage = () => {
-    const rect = stage.getBoundingClientRect();
-    const visible = rect.bottom > 0 && rect.top < innerHeight;
+    const visible = artworkAreas.some((area) => {
+      const rect = area.getBoundingClientRect();
+      return rect.bottom > 0 && rect.top < innerHeight;
+    });
     if (visible === inView) return;
     inView = visible;
     sync();
@@ -115,24 +129,43 @@ function setupAnimation(renderer) {
   geo.setAttribute("position", posAttr);
   geo.setAttribute("color", colAttr);
   geo.setAttribute("size", sizeAttr);
+  // The sign-off and footer line push the dots out through elliptical clearings.
+  const AVOID = `
+      uniform vec4 uAvoid[2];
+      uniform float uAvoidMix[2];
+      vec4 avoid(vec4 p) {
+        for (int k = 0; k < 2; k++) {
+          if (uAvoidMix[k] < 0.001) continue;
+          vec2 d = (p.xy / p.w - uAvoid[k].xy) / uAvoid[k].zw;
+          float l = length(d);
+          vec2 dir = l > 1e-4 ? d / l : vec2(-0.7, 0.7);
+          p.xy = (uAvoid[k].xy + dir * sqrt(l * l + uAvoidMix[k]) * uAvoid[k].zw) * p.w;
+        }
+        return p;
+      }`;
+  const avoidU = {
+    uAvoid: { value: [new Vector4(2, -2, 0.1, 0.1), new Vector4(2, -2, 0.1, 0.1)] },
+    uAvoidMix: { value: [0, 0] },
+  };
   const material = new ShaderMaterial({
     uniforms: {
       uPx: { value: 1 },                                   // pixels per world unit at distance 1
       uFog: { value: 0.022 },
       uBg: { value: new Vector3(0x24 / 255, 0x15 / 255, 0x26 / 255) }, // the page background, in sRGB
+      ...avoidU,
     },
     vertexShader: `
       attribute float size;
       attribute vec3 color;
       uniform float uPx;
       varying vec3 vColor;
-      varying float vDepth;
+      varying float vDepth;${AVOID}
       void main() {
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         vColor = color;
         vDepth = -mv.z;
         gl_PointSize = size * uPx / vDepth;
-        gl_Position = projectionMatrix * mv;
+        gl_Position = avoid(projectionMatrix * mv);
       }`,
     fragmentShader: `
       uniform float uFog;
@@ -151,15 +184,15 @@ function setupAnimation(renderer) {
   // Sticks between dots, only for the governance web. Same colours and fog as the dots, faded, no depth writes.
   const lineGeo = new BufferGeometry();
   const lineMat = new ShaderMaterial({
-    uniforms: { uFog: material.uniforms.uFog, uBg: material.uniforms.uBg, uAlpha: { value: 0 } },
+    uniforms: { uFog: material.uniforms.uFog, uBg: material.uniforms.uBg, uAlpha: { value: 0 }, ...avoidU },
     vertexShader: `
       attribute vec3 color;
       varying vec3 vColor;
-      varying float vDepth;
+      varying float vDepth;${AVOID}
       void main() {
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         vColor = color; vDepth = -mv.z;
-        gl_Position = projectionMatrix * mv;
+        gl_Position = avoid(projectionMatrix * mv);
       }`,
     fragmentShader: `
       uniform float uFog, uAlpha;
@@ -198,7 +231,6 @@ function setupAnimation(renderer) {
   // ---- Formations. Each one returns a target position (and optionally rotation, scale, tint) per dot.
   const out = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, s: 1, tint: null, tintAmt: 0 };
   const spinY = (o, a) => { const c = Math.cos(a), s = Math.sin(a), x = o.x; o.x = x * c + o.z * s; o.z = -x * s + o.z * c; };
-  const spinX = (o, a) => { const c = Math.cos(a), s = Math.sin(a), y = o.y; o.y = y * c - o.z * s; o.z = y * s + o.z * c; };
 
   // Precomputed layouts.
   // The Salary Day Trojan campaign, drawn from B's VirusTotal graph (vt-graph.js, VirusTotal's own layout):
@@ -373,9 +405,10 @@ function setupAnimation(renderer) {
     return [Math.cos(th) * q * r, u * r * 0.7, Math.sin(th) * q * r];
   });
   const SW = Math.round(Math.sqrt(N * 16 / 9)), SH = Math.ceil(N / SW); // 16:9 screen
-  // Colour rings: each colour gets its own ring.
-  const ringSlot = new Uint16Array(N), ringCount = new Uint16Array(PALETTE.length);
-  for (let i = 0; i < N; i++) ringSlot[i] = ringCount[colourIndex[i]]++;
+  // One polyrhythm track for each dot colour. All four fit into the same measure.
+  const beats = [3, 4, 5, 7];
+  const trackSlot = new Uint16Array(N), trackCount = new Uint16Array(PALETTE.length);
+  for (let i = 0; i < N; i++) trackSlot[i] = trackCount[colourIndex[i]]++;
 
   const ALERT = new Color(0x8dff4a), CURTAIN = new Color(0x8e1f3f), WHITE = new Color(0xf3ece0);
   const PINK = new Color(0xff6989), PALE = new Color(0xf0a3bc), TEAL = new Color(0x006767), MINT = new Color(0xbfd8bf), GREY = new Color(0x6f6f6f);
@@ -468,17 +501,20 @@ function setupAnimation(renderer) {
         else { o.tint = c ? MINT : TEAL; o.tintAmt = c ? 0.9 : 0.8; }
       },
     },
-    rings: {
-      label: "4 named colours", w: 18, cam: [0, 2, 24], look: [0, 0, 0],
+    score: {
+      label: "polyrhythm 3:4:5:7", w: 14, sideShift: 0.45, cam: [0, 1, 26], look: [0, 0, 0],
       at(i, t, o) {
-        const c = colourIndex[i], n = ringCount[c], a = ringSlot[i] * 2.399963, b = ringSlot[i] / n * Math.PI * 2;
-        const R = 2.6, r = 0.55;
-        o.x = (R + r * Math.cos(a)) * Math.cos(b); o.y = (R + r * Math.cos(a)) * Math.sin(b); o.z = r * Math.sin(a);
-        spinX(o, t * 0.5 + c * 1.1); spinY(o, t * 0.35 + c * 1.3);
-        // Four rings, one per named colour, in a loose circle, bobbing.
-        const ca = (c / PALETTE.length) * Math.PI * 2 + t * 0.15;
-        o.x += Math.cos(ca) * 3.8; o.y += Math.sin(ca) * 3.8 + Math.sin(t * 0.8 + c) * 0.4;
-        o.ry = b;
+        const track = colourIndex[i];
+        const u = trackSlot[i] / Math.max(1, trackCount[track] - 1);
+        const phase = (u * beats[track]) % 1;
+        const strike = Math.exp(-phase * 7) * Math.sin(phase * Math.PI * 6);
+        const pulse = Math.max(0, 1 - Math.abs(u - (t * 0.11) % 1) * 15) ** 2;
+        o.x = (u - 0.5) * 13;
+        o.y = (1.5 - track) * 2.3 + strike * 2.2 + (seed[i] - 0.5) * 0.3;
+        o.z = (seed[i] - 0.5) * 0.6;
+        o.s = 0.55 + Math.abs(strike) * 0.6 + pulse * 0.38;
+        o.tint = WHITE;
+        o.tintAmt = pulse * 0.38;
       },
     },
     curtain: {
@@ -563,6 +599,7 @@ function setupAnimation(renderer) {
     camera.updateProjectionMatrix();
     material.uniforms.uPx.value = (h * renderer.getPixelRatio()) / (2 * Math.tan((camera.fov * Math.PI) / 360));
     markSectionDirty();
+    redrawStill();
   }
 
   const camPos = new Vector3(0, 30, 40), camLook = new Vector3(), tv = new Vector3();
@@ -575,15 +612,60 @@ function setupAnimation(renderer) {
     inkBackground.setHex(useLight ? 0xeee4eb : 0x000000);
     chalk.setHex(useLight ? 0x312333 : 0xffffff);
   }
+  function changePalette() {
+    updatePalette();
+    redrawStill();
+  }
+  const clearings = [
+    { el: signoff, fx: 0.62, fy: 0.6, rx: 0.58, ry: 0.62, pad: 0, mix: 0, target: 0 },
+    { el: footerLine, fx: 0.5, fy: 0.5, rx: 0.62, ry: 0.5, pad: 26, mix: 0, target: 0 },
+  ];
+  function measureClearings() {
+    const W = innerWidth, H = innerHeight;
+    clearings.forEach((c, i) => {
+      if (!c.el) return;
+      const r = c.el.getBoundingClientRect();
+      c.target = Math.min(1, Math.max(0, (H - r.top) / (r.height * 0.6 + 20)));
+      const cx = r.left + r.width * c.fx, cy = r.top + r.height * c.fy;
+      avoidU.uAvoid.value[i].set(cx / W * 2 - 1, 1 - cy / H * 2, (r.width * c.rx + c.pad) / W * 2, (r.height * c.ry + c.pad) / H * 2);
+    });
+  }
   let ink = 0, linesMix = 0;
-  let running = false, raf = 0, t = 0, last = 0, fpsT = 0, fpsN = 0;
+  let mode = "hidden", hasFrame = false, raf = 0, t = 0, last = 0, fpsT = 0, fpsN = 0;
+
+  function redrawStill() {
+    if (mode !== "still" || document.hidden) return;
+    measureClearings();
+    draw(0, true);
+  }
 
   function frame(now) {
-    if (!running || document.hidden || motion.matches) return;
-    if (sectionDirty) pick();
+    if (mode !== "playing") return;
+    if (document.hidden || motion.matches) { sync(); return; }
+    if (sectionDirty) {
+      pick();
+      measureClearings();
+    }
     const raw = (now - last) / 1000, dt = Math.min(raw, 0.05); // capped for animation, raw for the fps readout
     last = now;
     t += dt;
+    draw(dt, false);
+
+    fpsN++; fpsT += raw;
+    if (fpsT > 0.5) {
+      hud.textContent = `${N.toLocaleString("en")} dots · ${current.label} · ${Math.round(fpsN / fpsT)} fps · purpose: none`;
+      fpsN = 0; fpsT = 0;
+    }
+    raf = requestAnimationFrame(frame);
+  }
+
+  function draw(dt, still) {
+    const clearingEase = still ? 1 : Math.min(1, dt * 2.5);
+    clearings.forEach((c, i) => {
+      c.mix += (c.target - c.mix) * clearingEase;
+      avoidU.uAvoidMix.value[i] = c.mix * 1.4;
+    });
+    if (!still) hud.style.opacity = String(1 - clearings[0].mix);
 
     // Camera eases toward the formation's preferred spot, with a little pointer parallax.
     // Back the camera off until the formation's width (w) fits, so narrow screens don't clip it.
@@ -591,7 +673,7 @@ function setupAnimation(renderer) {
     // On wide screens the shape also slides toward the side without text, by a share (k) of the visible half-width,
     // and the fit leaves room for that slide so the shape stays on screen.
     const camLen = Math.hypot(...current.cam);
-    const k = camera.aspect > 1.25 ? Math.abs(side) * 0.3 : 0;
+    const k = camera.aspect > 1.25 ? Math.abs(side) * (current.sideShift ?? 0.3) : 0;
     const spread = Math.tan((camera.fov * Math.PI) / 360) * camera.aspect; // visible half-width per unit of distance
     const back = current.w
       ? Math.max(1, (current.w * 0.55) / (1 - k) / spread / camLen)
@@ -599,21 +681,21 @@ function setupAnimation(renderer) {
     const shift = Math.sign(side) * k * spread * camLen * back;
     // Thin the fog by the same amount, or a backed-off camera sees mostly fog.
     material.uniforms.uFog.value = 0.022 / back;
-    ink += ((current.ink ? 1 : 0) - ink) * Math.min(1, dt * 3);
-    linesMix += ((current.lines ? 1 : 0) - linesMix) * Math.min(1, dt * 1.5);
+    ink += ((current.ink ? 1 : 0) - ink) * (still ? 1 : Math.min(1, dt * 3));
+    linesMix += ((current.lines ? 1 : 0) - linesMix) * (still ? 1 : Math.min(1, dt * 1.5));
     bgNow.copy(background).lerp(inkBackground, ink);
     renderer.setClearColor(bgNow);
     bgNow.getRGB(rgb, SRGBColorSpace);
     material.uniforms.uBg.value.set(rgb.r, rgb.g, rgb.b);
     tv.set(current.cam[0] * back + (pointerActive ? pointer.x * 1.2 : 0), current.cam[1] + (pointerActive ? pointer.y * 0.8 : 0), current.cam[2] * back);
-    camPos.lerp(tv, 0.03);
+    camPos.lerp(tv, still ? 1 : 0.03);
     tv.set(...current.look);
-    camLook.lerp(tv, 0.04);
+    camLook.lerp(tv, still ? 1 : 0.04);
     camera.position.copy(camPos);
     camera.lookAt(camLook);
     camera.updateMatrixWorld(); // the pointer ray below needs the new orientation, not last frame's
 
-    mesh.position.x += (shift - mesh.position.x) * 0.04;
+    mesh.position.x += (shift - mesh.position.x) * (still ? 1 : 0.04);
 
     // The pointer is a ray from the camera. Dots close to that ray, at any depth, get pushed off it sideways.
     let ox = 0, oy = 0, oz = 0, rx = 0, ry = 0, rz = 0;
@@ -636,7 +718,7 @@ function setupAnimation(renderer) {
           out.ry += (2.4 - d);
         }
       }
-      const a = Math.min(1, speed[i] * dt * 60), j = i * 3;
+      const a = still ? 1 : Math.min(1, speed[i] * dt * 60), j = i * 3;
       pos[j] += (out.x - pos[j]) * a; pos[j + 1] += (out.y - pos[j + 1]) * a; pos[j + 2] += (out.z - pos[j + 2]) * a;
       rot[j] += (out.rx - rot[j]) * a; rot[j + 1] += (out.ry - rot[j + 1]) * a; rot[j + 2] += (out.rz - rot[j + 2]) * a;
       scl[i] += (out.s - scl[i]) * a;
@@ -664,39 +746,42 @@ function setupAnimation(renderer) {
     colAttr.needsUpdate = true;
     sizeAttr.needsUpdate = true;
     renderer.render(scene, camera);
-
-    fpsN++; fpsT += raw;
-    if (fpsT > 0.5) {
-      hud.textContent = `${N.toLocaleString("en")} dots · ${current.label} · ${Math.round(fpsN / fpsT)} fps · purpose: none`;
-      fpsN = 0; fpsT = 0;
-    }
-    raf = requestAnimationFrame(frame);
+    hasFrame = true;
   }
 
   return {
-    setRunning(next) {
-      if (next === running) return;
-      running = next;
-      if (!running) {
+    setMode(next) {
+      if (next === mode) return;
+      const previous = mode;
+      mode = next;
+      if (previous === "playing") {
         cancelAnimationFrame(raf);
         removeEventListener("scroll", markSectionDirty);
-        removeEventListener("resize", resize);
         removeEventListener("pointermove", movePointer);
         document.removeEventListener("pointerleave", clearPointer);
-        light.removeEventListener("change", updatePalette);
-        document.removeEventListener("site-theme-change", updatePalette);
         clearPointer();
         hud.textContent = "";
+      }
+      if (next === "hidden") {
+        removeEventListener("resize", resize);
+        light.removeEventListener("change", changePalette);
+        document.removeEventListener("site-theme-change", changePalette);
         return;
       }
-      resize();
-      updatePalette();
+      if (previous === "hidden") {
+        updatePalette();
+        resize();
+        addEventListener("resize", resize);
+        light.addEventListener("change", changePalette);
+        document.addEventListener("site-theme-change", changePalette);
+      } else if (!hasFrame) {
+        redrawStill();
+      }
+      if (next !== "playing") return;
+      markSectionDirty();
       addEventListener("scroll", markSectionDirty, { passive: true });
-      addEventListener("resize", resize);
       addEventListener("pointermove", movePointer, { passive: true });
       document.addEventListener("pointerleave", clearPointer);
-      light.addEventListener("change", updatePalette);
-      document.addEventListener("site-theme-change", updatePalette);
       last = performance.now();
       fpsN = 0; fpsT = 0;
       raf = requestAnimationFrame(frame);

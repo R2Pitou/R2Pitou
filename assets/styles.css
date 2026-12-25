@@ -132,27 +132,16 @@
 }
 
 :root {
-  color-scheme: dark;
-  --black: light-dark(#fff9fc, #050505);
-  --panel: light-dark(#f7edf4, #111111);
-  --panel-strong: light-dark(#f0e3ed, #181818);
-  --white: light-dark(#291929, #f8f8f8);
-  --muted: light-dark(#594653, #d6c8cf);
-  --pink: light-dark(#86234e, #ec99b9);
-  --pink-hot: light-dark(#91204f, #ff4fa8);
-  --control-border: light-dark(#806377, #b199ac);
-  --focus: light-dark(#65123d, #ffb4dc);
-  --lavender-bg: light-dark(#f7edf4, #241526);
-  --lavender-panel: light-dark(#fff7fc, #312333);
-  --lavender-text: light-dark(#28172a, #f3ece0);
-  --lavender-soft: light-dark(#554451, #bab5ba);
-  --lavender-accent: light-dark(#704322, #d8c39e);
-}
-
-:root[data-theme="light"] { color-scheme: light; }
-
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme]) { color-scheme: light; }
+  --black: var(--site-bg);
+  --panel: var(--site-panel);
+  --panel-strong: var(--site-panel-strong);
+  --white: var(--site-text);
+  --muted: var(--site-muted);
+  --pink: var(--site-pink);
+  --pink-hot: var(--site-pink-hot);
+  --line: var(--site-line);
+  --control-border: var(--site-control-border);
+  --focus: var(--site-focus);
 }
 
 * {
@@ -169,11 +158,7 @@ body {
   min-height: 100vh;
   padding-bottom: clamp(110px, 18vw, 190px);
   overflow-x: hidden;
-  background:
-    linear-gradient(90deg, rgba(236, 153, 185, 0.018) 1px, transparent 1px),
-    linear-gradient(180deg, rgba(236, 153, 185, 0.018) 1px, transparent 1px),
-    var(--black);
-  background-size: 34px 34px, 34px 34px, auto;
+  background: var(--black);
   color: var(--white);
   font-family: "Kantumruy Pro", "Noto Sans Khmer", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font-weight: 300;
@@ -200,7 +185,7 @@ main,
   justify-content: flex-end;
   gap: 0.25rem 0.65rem;
   max-width: 100%;
-  background: var(--header-bg, var(--black));
+  background: var(--black);
   color: var(--white);
   font: 500 0.875rem/1.3 "Kantumruy Pro", system-ui, sans-serif;
 }
@@ -230,7 +215,7 @@ main,
   padding: 0.2rem 0.35rem;
   border: 1px solid var(--control-border);
   border-radius: 5px;
-  background: var(--header-bg, var(--black));
+  background: var(--black);
   color: var(--white);
   font: inherit;
 }
@@ -270,33 +255,66 @@ main,
   align-items: center;
   gap: 0 16px;
   padding: 14px 0 9px;
-  border-bottom: 1px solid rgba(236, 153, 185, 0.08);
+  border-bottom: 1px solid var(--line);
   margin-bottom: 24px;
 }
 
 .brand {
   display: inline-flex;
-  align-items: center;
-  gap: 14px;
+  justify-self: start;
   min-width: 0;
+  padding: 0.3rem 0.2rem 0.4rem;
+  background: var(--black);
   color: var(--white);
   text-decoration: none;
 }
 
-.brand img {
-  width: 168px;
-  max-width: 100%;
-  height: auto;
-  object-fit: contain;
+.wordmark {
+  display: inline-grid;
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  color: var(--white);
+  font: 400 clamp(2rem, 3.5vw, 2.75rem)/0.9 "Instrument Serif", Georgia, serif;
+  white-space: nowrap;
 }
 
-.brand span {
-  display: grid;
-  gap: 1px;
-  min-width: 0;
+.wordmark-domain {
+  color: var(--muted);
+  font-size: 0.59em;
+  padding-inline-start: 0.06em;
 }
 
-.brand strong,
+.wordmark-insertion {
+  grid-column: 1;
+  justify-self: end;
+  position: relative;
+  margin: 0.15em 0.28em 0 0;
+  color: var(--pink);
+  font-size: 0.73em;
+  font-style: italic;
+}
+
+.wordmark-insertion > span {
+  display: block;
+  transform: rotate(-8deg);
+}
+
+.wordmark-insertion::after {
+  content: "";
+  position: absolute;
+  top: 0.13em;
+  left: calc(100% + 0.14em);
+  width: 0.24em;
+  height: 0.24em;
+  border: solid currentColor;
+  border-width: 0.048em 0 0 0.048em;
+  transform: rotate(45deg);
+}
+
+.hero-art .wordmark {
+  font-size: clamp(2.4rem, 5.5vw, 5rem);
+}
+
 h1,
 .hero h1,
 .article-hero-section h1 {
@@ -320,18 +338,6 @@ nav a,
   font-weight: 600;
 }
 
-.brand strong {
-  font-size: 1rem;
-  line-height: 1;
-}
-
-.brand small {
-  color: var(--pink);
-  font-family: "Kantumruy Pro", "Noto Sans Khmer", sans-serif;
-  font-size: 1.05rem;
-  font-weight: 300;
-}
-
 nav {
   display: flex;
   align-items: center;
@@ -344,10 +350,10 @@ nav a,
 .hero-actions a,
 .repo-link,
 .text-link {
-  border: 1px solid rgba(236, 153, 185, 0.25);
+  border: 1px solid var(--control-border);
   border-radius: 8px;
   padding: 8px 14px;
-  background: var(--black);
+  background: var(--panel);
   color: var(--white);
   text-decoration: none;
   font-weight: 600;
@@ -377,10 +383,10 @@ nav a:hover,
 .nav-dropdown > summary {
   list-style: none;
   cursor: pointer;
-  border: 1px solid rgba(236, 153, 185, 0.25);
+  border: 1px solid var(--control-border);
   border-radius: 8px;
   padding: 8px 14px;
-  background: var(--black);
+  background: var(--panel);
   color: var(--white);
   font-family: "Kantumruy Pro", "Noto Sans Khmer", "Outfit", sans-serif;
   font-weight: 600;
@@ -506,7 +512,7 @@ h1 {
   border-bottom: 1px solid rgba(236, 153, 185, 0.08);
   border-radius: 0 8px 8px 0;
   padding: 14px 16px;
-  background: rgba(0, 0, 0, 0.4);
+  background: var(--panel);
   color: var(--muted);
   font-size: 1.08rem;
   font-weight: 300;
@@ -930,7 +936,7 @@ h2 {
   border-bottom: 1px solid rgba(236, 153, 185, 0.08);
   border-radius: 0 8px 8px 0;
   padding: 1.25rem 1.5rem;
-  background: rgba(0, 0, 0, 0.35);
+  background: var(--panel);
   color: var(--muted);
   font-style: italic;
 }
@@ -967,41 +973,12 @@ h2 {
 
 /* Reader palette: mirrors A Mess of a Witch (messywitch.bhs-media.cc) */
 .reader {
-  --witch-bg: var(--lavender-bg);
-  --witch-panel: var(--lavender-panel);
-  --witch-accent: var(--lavender-accent);
-  --witch-accent-dark: var(--lavender-accent);
+  --witch-panel: var(--panel);
+  --witch-accent: var(--site-gold);
   --reader-measure: 40rem;
-  --reader-text: var(--lavender-text);
-  --reader-soft: var(--lavender-soft);
-  --reader-line: rgba(216, 195, 158, 0.22);
-}
-
-body:has(.reader),
-body:has(.landing) {
-  --header-bg: var(--lavender-bg);
-  background: var(--lavender-bg);
-  color: var(--lavender-text);
-  --pink: var(--lavender-accent);
-  --muted: var(--lavender-soft);
-}
-
-body:has(.reader) .site-header,
-body:has(.landing) .site-header {
-  border-bottom-color: rgba(216, 195, 158, 0.22);
-}
-
-body:has(.reader) nav a,
-body:has(.reader) .nav-dropdown > summary,
-body:has(.landing) nav a,
-body:has(.landing) .nav-dropdown > summary {
-  border-color: var(--control-border);
-  background: var(--lavender-panel);
-}
-
-body:has(:is(.reader, .landing)) nav :is(a, summary):hover,
-body:has(:is(.reader, .landing)) .nav-dropdown[open] > summary {
-  background: var(--pink);
+  --reader-text: var(--white);
+  --reader-soft: var(--muted);
+  --reader-line: var(--line);
 }
 
 .reader-kicker,
@@ -1297,16 +1274,16 @@ body:has(.landing) { isolation: isolate; }
   pointer-events: none;
 }
 
-.dots-animated .landing-canvas { display: block; }
+.dots-rendered .landing-canvas { display: block; }
 
 .landing {
-  --landing-bg: var(--lavender-bg);
-  --landing-panel: var(--lavender-panel);
-  --landing-gold: var(--lavender-accent);
-  --landing-cream: var(--lavender-text);
-  --landing-soft: var(--lavender-soft);
-  --landing-pink: light-dark(#86234e, #f0a3bc);
-  --landing-line: light-dark(#b29aaa, #806e80);
+  --landing-bg: var(--black);
+  --landing-panel: var(--panel);
+  --landing-gold: var(--site-gold);
+  --landing-cream: var(--white);
+  --landing-soft: var(--muted);
+  --landing-pink: var(--pink);
+  --landing-line: var(--line);
   --landing-serif: "Spectral", "Noto Sans Khmer", Georgia, serif;
   --landing-display: "Instrument Serif", "Spectral", "Noto Sans Khmer", Georgia, serif;
   color: var(--landing-cream);
@@ -1346,7 +1323,7 @@ body:has(.landing) { isolation: isolate; }
 }
 
 /* Static artwork is also the fallback when WebGL is unavailable. */
-.landing-stage:not(.dots-animated) .landing-hero::before {
+.landing-stage:not(.dots-rendered) .landing-hero::before {
   content: "";
   position: absolute;
   inset: 0 0 0 12%;
@@ -1707,25 +1684,21 @@ body:has(.landing) { isolation: isolate; }
 .landing-stage:not(.dots-animated) .landing-hud,
 .landing-hud:empty { display: none; }
 
-.landing-toggle,
-.landing-low-work {
+.landing-toggle {
   min-height: 32px;
+  padding: 0.2rem 0.5rem;
+  border: 1px solid var(--site-gold);
+  border-radius: 5px;
+  background: var(--black);
+  color: var(--site-gold);
   font: inherit;
+  font-weight: 600;
   cursor: pointer;
 }
 
-.landing-toggle {
-  padding: 0.2rem 0.5rem;
-  border: 1px solid var(--pink);
-  border-radius: 5px;
-  background: var(--header-bg, var(--black));
-  color: var(--pink);
-  font-weight: 600;
-}
-
 .landing-toggle:hover:not([aria-disabled="true"]) {
-  background: var(--pink);
-  color: var(--header-bg, var(--black));
+  background: var(--site-gold);
+  color: var(--black);
 }
 
 .landing-toggle[aria-disabled="true"] {
@@ -1734,25 +1707,9 @@ body:has(.landing) { isolation: isolate; }
   cursor: default;
 }
 
-.landing-low-work {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding-inline: 0.15rem;
-}
-
-.landing-low-work input {
-  flex: none;
-  width: 1rem;
-  height: 1rem;
-  margin: 0;
-  accent-color: var(--pink);
-}
-
 @media (pointer: coarse) {
   .site-theme select,
-  .landing-toggle,
-  .landing-low-work { min-height: 44px; }
+  .landing-toggle { min-height: 44px; }
 }
 
 /* Salary day: the card quotes the Telegram chat from that evening. Neutral greys plus the site's own colours. */
@@ -1920,7 +1877,6 @@ body:has(.landing) { isolation: isolate; }
   *, *::before, *::after { transition-duration: 0s !important; }
   .landing-video:hover .landing-video-play,
   .landing-video:focus-visible .landing-video-play { transform: translate(-50%, -50%); }
-  .dots-animated .landing-canvas,
   .dots-animated .landing-hud { display: none; }
 }
 
@@ -2163,10 +2119,6 @@ body:has(.landing) { isolation: isolate; }
 
   .brand {
     align-self: flex-start;
-  }
-
-  .brand img {
-    width: 138px;
   }
 
   nav,

@@ -9,6 +9,7 @@
       content="AI & Cloud Architecture | DevOps | Cybersecurity | IAM | Google Workspace | Linux | Infrastructure Automation | Incident Response"
     />
     <link rel="alternate" href="arttu-pitou-at.vcf" type="text/vcard" title="Arttu Pitou At vCard" />
+    <link rel="stylesheet" href="/assets/palette.css" />
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3930849842619984"
      crossorigin="anonymous"></script>
     <script>
@@ -55,34 +56,24 @@
       }
 
       :root {
-        color-scheme: dark light;
-        --ink: #f5f1e8;
-        --muted: #b8b0a5;
-        --paper: #0d0d0d;
-        --panel: #151515;
-        --line: #44323b;
-        --accent: #f0a3bc;
-        --accent-strong: #ffd6e4;
-        --soft: #1d1d1a;
+        --ink: var(--site-text);
+        --muted: var(--site-muted);
+        --paper: var(--site-bg);
+        --panel: var(--site-panel);
+        --line: var(--site-line);
+        --accent: var(--site-pink);
+        --accent-strong: var(--site-pink);
+        --soft: var(--site-panel-strong);
         --shadow: rgba(0, 0, 0, 0.34);
-        --button-bg: #f0a3bc;
-        --button-ink: #111111;
+        --button-bg: var(--site-pink);
+        --button-ink: var(--site-bg);
         --chip-bg: rgba(240, 163, 188, 0.12);
       }
 
+      html:not([data-theme]) { color-scheme: dark; }
+
       html[data-theme="light"] {
-        color-scheme: light;
-        --ink: #111111;
-        --muted: #5f4d55;
-        --paper: #fff7fa;
-        --panel: #ffffff;
-        --line: #e8c4d2;
-        --accent: #f0a3bc;
-        --accent-strong: #9b3155;
-        --soft: #fae7ee;
         --shadow: rgba(0, 0, 0, 0.08);
-        --button-bg: #111111;
-        --button-ink: #ffffff;
         --chip-bg: rgba(240, 163, 188, 0.22);
       }
 

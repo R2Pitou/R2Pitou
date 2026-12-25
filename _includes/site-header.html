@@ -1,6 +1,6 @@
 <header class="site-header">
-  <a class="brand" href="{{ '/' | relative_url }}" aria-label="Working-Draft.org home">
-    <img src="{{ '/assets/working-draft-no-flower.png' | relative_url }}" alt="Working-Draft.org" width="168" height="77">
+  <a class="brand" href="{{ '/' | relative_url }}" aria-label="Working-Draft.org home" title="Working.org has been taken since 1997. This was the second choice.">
+    {% include wordmark.html %}
   </a>
   <script>document.documentElement.classList.add("js-nav");</script>
   <button class="nav-toggle" type="button" aria-controls="primary-nav" aria-expanded="false" aria-label="Open menu">
@@ -30,10 +30,6 @@
     {% if page.landing_dots %}
     <div class="landing-controls" hidden>
       <button type="button" class="landing-toggle" aria-describedby="dots-status">Stop the dots</button>
-      <label class="landing-low-work" title="Show static dots to reduce work on this device">
-        <input type="checkbox" id="dots-low-work" aria-describedby="dots-low-work-description"> Low work
-      </label>
-      <span class="visually-hidden" id="dots-low-work-description">Show static dots to reduce work on this device.</span>
       <span class="visually-hidden" id="dots-status" role="status"></span>
     </div>
     {% endif %}

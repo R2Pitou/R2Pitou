@@ -10,9 +10,9 @@ npm i --no-save three@0.187.0 esbuild
 npx esbuild _src/landing-dots/dots.js --bundle --minify --format=esm --target=es2020 --outfile=assets/landing-dots.js
 ```
 
-Each section on `index.html` has a `data-shape` attribute. That picks the formation (`grid`, `hole`, `vt`, `web`, `rings`, `curtain`, `screen`, `noise`).
+Each section on `index.html` has a `data-shape` attribute. That picks the formation (`grid`, `hole`, `vt`, `web`, `score`, `curtain`, `screen`, `noise`).
 
-Stop the dots and Low work each remember their setting in the browser. Either setting shows the static CSS pattern. Reduced motion also uses that pattern and takes effect immediately when the device preference changes. The Three.js renderer starts only when motion is allowed and the dot sections are visible. It pauses when the tab is hidden or those sections leave the viewport.
+Stop the dots freezes the artwork and remembers the setting in the browser. A visit with Stop or reduced motion already enabled draws a still frame of the grid. The CSS pattern is the fallback when WebGL is unavailable. Rendering and pointer interaction pause when the tab is hidden or the artwork is off-screen. The footer is part of the artwork, with clearings around the insignia and the credit line.
 
 ## The security section's graph
 
