@@ -3,6 +3,9 @@ description: A public notebook, portfolio, and publishing hub by Arttu Pitou At.
 url: "https://working-draft.org"
 baseurl: ""
 
+adsense_in_article_slot: "7253340760"
+adsense_auto_ads_disabled: true
+
 author:
   name: "Arttu Pitou At"
   khmer_name: "អាតពិទូ"
