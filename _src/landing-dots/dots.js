@@ -13,7 +13,6 @@ const controls = document.querySelector(".landing-controls");
 const toggle = controls.querySelector(".landing-toggle");
 const status = controls.querySelector("#dots-status");
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
-const light = matchMedia("(prefers-color-scheme: light)");
 const signoff = document.querySelector(".page-signoff");
 const footerLine = document.querySelector(".site-footer > span");
 // The fixed canvas continues behind the directory and footer, beyond the chapters.
@@ -113,6 +112,11 @@ function setupAnimation(renderer) {
   const N = C * C;
   const S = 0.5;                      // spacing
 
+  const rings = 42, diameter = 18, tau = Math.PI * 2;
+  // Reserve fixed slots for morphing, but only draw what each stroke needs.
+  const digitDots = 28, colonDots = 2, clockStart = rings * 2;
+  const scoreCount = clockStart + 4 * digitDots + colonDots;
+
   // Flat dots: each one is a screen-facing disc in one solid colour. No lighting, no shading.
   // Colours go to the GPU as sRGB and come out unchanged; fog is a fade to the background by distance.
   const posAttr = new BufferAttribute(new Float32Array(N * 3), 3).setUsage(DynamicDrawUsage);
@@ -144,31 +148,39 @@ function setupAnimation(renderer) {
     uniforms: {
       uPx: { value: 1 },                                   // pixels per world unit at distance 1
       uFog: { value: 0.022 },
+      uScore: { value: 0 },
       uBg: { value: new Vector3(0x24 / 255, 0x15 / 255, 0x26 / 255) }, // the page background, in sRGB
       ...avoidU,
     },
     vertexShader: `
       attribute float size;
       attribute vec3 color;
-      uniform float uPx;
+      uniform float uPx, uScore;
+      varying float vScore, vOpacity;
       varying vec3 vColor;
       varying float vDepth;${AVOID}
       void main() {
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         vColor = color;
+        vScore = uScore;
+        vOpacity = gl_VertexID < ${rings} ? 1.0 : gl_VertexID < ${clockStart} ? 0.20
+                 : gl_VertexID < ${scoreCount} ? 0.2 : 0.0;
         vDepth = -mv.z;
         gl_PointSize = size * uPx / vDepth;
+        // WebGL clamps zero-sized points to one pixel.
+        if (size <= 0.0) { gl_Position = vec4(2., 2., 2., 1.); return; }
         gl_Position = avoid(projectionMatrix * mv);
       }`,
     fragmentShader: `
       uniform float uFog;
+      varying float vScore, vOpacity;
       uniform vec3 uBg;
       varying vec3 vColor;
       varying float vDepth;
       void main() {
         if (length(gl_PointCoord - 0.5) > 0.5) discard;
         float f = 1.0 - exp(-uFog * uFog * vDepth * vDepth);
-        gl_FragColor = vec4(mix(vColor, uBg, f), 1.0);
+        gl_FragColor = vec4(mix(vColor, uBg, mix(f, 1.0 - vOpacity, vScore)), 1.0);
       }`,
   });
   const mesh = new Points(geo, material);
@@ -398,12 +410,130 @@ function setupAnimation(renderer) {
     return [Math.cos(th) * q * r, u * r * 0.7, Math.sin(th) * q * r];
   });
   const SW = Math.round(Math.sqrt(N * 16 / 9)), SH = Math.ceil(N / SW); // 16:9 screen
-  // One polyrhythm track for each dot colour. All four fit into the same measure.
-  const beats = [3, 4, 5, 7];
-  const trackSlot = new Uint16Array(N), trackCount = new Uint16Array(PALETTE.length);
-  for (let i = 0; i < N; i++) trackSlot[i] = trackCount[colourIndex[i]]++;
+  // Polyrhythm clock. Same radii, top gap and local-hour cycle as /polyrhythm/clock/.
+  const radii = Array.from({ length: rings }, (_, i) => diameter * (0.05 + 0.46 * i / rings));
+  const ringColours = PALETTE.map(hex => new Color(hex));
+  const phases = new Float32Array(rings), impacts = new Float32Array(rings);
+  let tracks, scoreMix = 0;
+  const dial = { x: 0, y: 0, scale: 1 };
+  const time = { x: 0, y: 0, scale: 1 };
 
-  const ALERT = new Color(0x8dff4a), CURTAIN = new Color(0x8e1f3f), WHITE = new Color(0xf3ece0);
+  const scoreBack = () => Math.max(1, 0.83 / camera.aspect);
+  function frameScore() {
+    // On desktop anchor the innermost strike at (3%, 96%) and time at (90%, 15%).
+    // On phones compose within the space between cards, with a gentler crop.
+    const height = 2 * F.score.cam[2] * scoreBack() * Math.tan(camera.fov * Math.PI / 360);
+    const width = height * camera.aspect;
+    const gap = height * viewingSpace / innerHeight;
+    dial.x = (viewingSpace ? -0.22 : -0.47) * width;
+    dial.scale = viewingSpace ? 1 : 1.16 * width / radii[rings - 1];
+    dial.y = viewingSpace ? -0.17 * gap : -0.46 * height - radii[0] * dial.scale;
+    time.x = (viewingSpace ? 0.25 : 0.4) * width;
+    time.y = viewingSpace ? 0.32 * gap : 0.35 * height;
+    time.scale = viewingSpace ? 1 : Math.min(1, width * 0.038);
+    tracks.position.set(dial.x, dial.y, 0);
+    tracks.scale.setScalar(dial.scale);
+  }
+
+  // One static line buffer. Only the 42 impact strengths change each frame.
+  function buildTracks() {
+    const segments = 192, vertices = rings * segments * 2;
+    const xyz = new Float32Array(vertices * 3), ids = new Float32Array(vertices);
+    let v = 0;
+    radii.forEach((r, i) => {
+      const gap = diameter * 0.005 / r;
+      for (let j = 0; j < segments * 2; j++) {
+        const angle = gap + (tau - 2 * gap) * Math.ceil(j / 2) / segments;
+        xyz[v * 3] = r * Math.sin(angle);
+        xyz[v * 3 + 1] = r * Math.cos(angle);
+        ids[v++] = i;
+      }
+    });
+    const geometry = new BufferGeometry();
+    geometry.setAttribute("position", new BufferAttribute(xyz, 3));
+    geometry.setAttribute("ring", new BufferAttribute(ids, 1));
+    const mat = new ShaderMaterial({
+      transparent: true, depthWrite: false,
+      uniforms: {
+        strength: { value: 0 }, impact: { value: impacts },
+        palette: { value: PALETTE.map(hex => new Vector3(hex >> 16, hex >> 8 & 255, hex & 255).multiplyScalar(1 / 255)) },
+      },
+      vertexShader: `
+        attribute float ring;
+        uniform float impact[${rings}], strength;
+        uniform vec3 palette[4];
+        varying vec4 shade;
+        void main() {
+          shade = vec4(palette[int(mod(ring, 4.0))], strength * (0.15 + 0.28 * impact[int(ring)]));
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }`,
+      fragmentShader: `
+        varying vec4 shade;
+        void main() { gl_FragColor = shade; }`,
+    });
+    tracks = new LineSegments(geometry, mat);
+    mesh.add(tracks);
+    frameScore();
+  }
+
+  const clock = [];
+  let previous = [], clockCount = 0, clockText = "", morph = 1;
+  // Each stroke has four dots, one in each colour. Segments run clockwise
+  // from the top with the centre bar last.
+  const masks = [0x3f, 0x06, 0x5b, 0x4f, 0x66, 0x6d, 0x7d, 0x07, 0x7f, 0x6f];
+  const bars = [[0, 4, 1], [2, 2, 0], [2, -2, 0], [0, -4, 1], [-2, -2, 0], [-2, 2, 0], [0, 0, 1]];
+  function setClock(text) {
+    previous = clock.slice();
+    clockCount = 2;
+    let slot = 0;
+    const em = diameter * 0.07;
+    for (let i = 0; i < text.length; i++) {
+      if (i === 2) {
+        clock[slot++] = [0, em * 0.16, 1];
+        clock[slot++] = [0, -em * 0.16, 1];
+        continue;
+      }
+      const center = [-1.345, -0.595, 0, 0.595, 1.345][i];
+      bars.forEach(([x, y, h], k) => {
+        const on = masks[Number(text[i])] & (1 << k) ? 1 : 0;
+        clockCount += 4 * on;
+        for (let j = 0; j < 4; j++) {
+          const offset = (j - 1.5) * 0.87;
+          clock[slot++] = [(center + (x + h * offset) * 0.101) * em, (y + (1 - h) * offset) * 0.101 * em, on];
+        }
+      });
+    }
+    morph = clockText ? 0 : 1;
+    clockText = text;
+  }
+
+  function scoreFrame(dt) {
+    if (!tracks) buildTracks();
+    const now = new Date();
+    const seconds = now.getMinutes() * 60 + now.getSeconds() + now.getMilliseconds() / 1000;
+    for (let i = 0; i < rings; i++) {
+      const turns = 110 - i, phase = seconds * turns / 3600 % 1;
+      phases[i] = tau * phase;
+      impacts[i] = Math.max(0, 1 - phase * 3600 / turns) ** 2;
+    }
+
+    const text = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+    if (text !== clockText) setClock(text);
+    morph = Math.min(1, morph + dt / 0.85);
+  }
+
+  let yaw = 0, pitch = 0;
+  function orbFrame(dt) {
+    const ease = 1 - Math.exp(-dt * 2.6);
+    const limit = delta => Math.max(-dt * 0.75, Math.min(dt * 0.75, delta * ease));
+    const active = current === F.noise && pointerActive;
+    yaw += limit((active ? pointer.x * 0.48 : 0) - yaw);
+    pitch += limit((active ? -pointer.y * 0.32 : 0) - pitch);
+    if (!active && Math.abs(yaw) + Math.abs(pitch) < 0.0001) yaw = pitch = 0;
+    mesh.rotation.set(pitch, yaw, 0, "YXZ");
+  }
+
+  const ALERT = new Color(0x8dff4a), CURTAIN = new Color(0x8e1f3f);
   const PINK = new Color(0xff6989), PALE = new Color(0xf0a3bc), TEAL = new Color(0x006767), MINT = new Color(0xbfd8bf), GREY = new Color(0x6f6f6f);
   const tmpC = new Color();
 
@@ -495,19 +625,34 @@ function setupAnimation(renderer) {
       },
     },
     score: {
-      label: "polyrhythm 3:4:5:7", w: 14, sideShift: 0.45, cam: [0, 1, 26], look: [0, 0, 0],
+      // Crop the outer orbits like the web. Only the time needs to fit on phones.
+      label: "polyrhythm", sideShift: 0, cam: [0, 0, 17.2], look: [0, 0, 0],
       at(i, t, o) {
-        const track = colourIndex[i];
-        const u = trackSlot[i] / Math.max(1, trackCount[track] - 1);
-        const phase = (u * beats[track]) % 1;
-        const strike = Math.exp(-phase * 7) * Math.sin(phase * Math.PI * 6);
-        const pulse = Math.max(0, 1 - Math.abs(u - (t * 0.11) % 1) * 15) ** 2;
-        o.x = (u - 0.5) * 13;
-        o.y = (1.5 - track) * 2.3 + strike * 2.2 + (seed[i] - 0.5) * 0.3;
-        o.z = (seed[i] - 0.5) * 0.6;
-        o.s = 0.55 + Math.abs(strike) * 0.6 + pulse * 0.38;
-        o.tint = WHITE;
-        o.tintAmt = pulse * 0.38;
+        if (i < clockStart) {
+          const ring = i % rings, moving = i < rings;
+          const angle = moving ? phases[ring] : 0;
+          o.x = dial.x + dial.scale * radii[ring] * Math.sin(angle);
+          o.y = dial.y + dial.scale * radii[ring] * Math.cos(angle);
+          o.z = moving ? 0.002 : 0.001;
+          o.s = dial.scale * (moving ? 0.39 : 0.17 + 0.30 * impacts[ring]);
+          o.tint = ringColours[ring % 4];
+          o.tintAmt = 1;
+          return;
+        }
+        const j = i - clockStart, point = clock[j];
+        if (!point) {
+          o.x = pos[i * 3]; o.y = pos[i * 3 + 1]; o.z = pos[i * 3 + 2];
+          o.s = 0;
+          return;
+        }
+        const from = previous[j] || point, u = morph * morph * (3 - 2 * morph);
+        o.x = time.x + time.scale * (from[0] + (point[0] - from[0]) * u);
+        o.y = time.y + time.scale * (from[1] + (point[1] - from[1]) * u);
+        o.z = -0.04;
+        o.s = 0.29 * time.scale * (from[2] + (point[2] - from[2]) * u);
+        // Cycle the four colours through each digit, including sparse strokes.
+        o.tint = ringColours[j % 4];
+        o.tintAmt = 1;
       },
     },
     curtain: {
@@ -539,12 +684,10 @@ function setupAnimation(renderer) {
       },
     },
     noise: {
-      label: "patch notes", cam: [0, 3, 26], look: [0, 0, 0],
+      label: "patch notes", w: 35, sideShift: 0.49, cam: [0, 3, 26], look: [0, 0, 0],
       at(i, t, o) {
         const p = scatter[i];
-        o.x = p[0]; o.y = p[1] + Math.sin(t * 0.7 + seed[i] * 9) * 0.6; o.z = p[2];
-        spinY(o, t * 0.06);
-        o.rx = t * (0.5 + seed[i]); o.ry = t * (0.3 + seed[i] * 0.7);
+        o.x = p[0]; o.y = p[1]; o.z = p[2];
       },
     },
   };
@@ -553,8 +696,16 @@ function setupAnimation(renderer) {
   F.screen.w = SW * S * 0.92 + 1;
 
   // ---- Which formation is showing depends on which section is in the middle of the screen.
-  let current = F.grid, side = 0.6;
+  let current = F.grid, side = 0.6, formationAge = 0;
   const sections = document.querySelectorAll("[data-shape]");
+  // Full-width panels cover the fixed canvas. Give just these objects a viewing
+  // space before their panel on narrow screens, counted as part of the chapter.
+  const objects = stage.querySelectorAll('[data-shape="score"], [data-shape="noise"]');
+  let viewingSpace = 0;
+  function fitObjects(w, h) {
+    viewingSpace = w < 1160 || w / h <= 1.25 ? Math.min(w * 1.12, h) : 0;
+    for (const el of objects) el.style.marginTop = viewingSpace ? viewingSpace + "px" : "";
+  }
   // Check the section nearest the middle of the screen after scrolling or resuming.
   let sectionDirty = true;
   const markSectionDirty = () => { sectionDirty = true; };
@@ -564,7 +715,8 @@ function setupAnimation(renderer) {
     let best = null, bestD = Infinity;
     sections.forEach((el) => {
       const r = el.getBoundingClientRect();
-      const d = r.top > mid ? r.top - mid : r.bottom < mid ? mid - r.bottom : 0;
+      const top = r.top - (el === objects[0] || el === objects[1] ? viewingSpace : 0);
+      const d = top > mid ? top - mid : r.bottom < mid ? mid - r.bottom : 0;
       if (d < bestD) { bestD = d; best = el; }
     });
     if (!best || !F[best.dataset.shape]) return;
@@ -572,6 +724,7 @@ function setupAnimation(renderer) {
     // Keep the shape on whichever side the text isn't.
     const cl = best.classList;
     const nextSide = cl.contains("landing-right") ? -1 : cl.contains("landing-centre") ? 0 : cl.contains("landing-hero") ? 0.6 : 1;
+    if (next !== current) formationAge = 0;
     current = next; side = nextSide;
   };
 
@@ -579,16 +732,19 @@ function setupAnimation(renderer) {
   const pointer = new Vector2(9, 9), ray = new Raycaster();
   let pointerActive = false;
   const movePointer = (e) => {
-    if (e.pointerType === "touch") return;
+    if (e.pointerType === "touch" && current !== F.noise) return;
     pointer.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
     pointerActive = true;
   };
   const clearPointer = () => { pointerActive = false; };
+  const releaseTouch = (e) => { if (e.pointerType === "touch") clearPointer(); };
 
   function resize() {
     const w = innerWidth, h = innerHeight;
+    if (mode === "playing" || viewingSpace) fitObjects(w, h);
     renderer.setDrawingBufferSize(w, h, Math.min(devicePixelRatio, 1.5));
     camera.aspect = w / h;
+    if (tracks) frameScore();
     camera.updateProjectionMatrix();
     material.uniforms.uPx.value = (h * renderer.getPixelRatio()) / (2 * Math.tan((camera.fov * Math.PI) / 360));
     markSectionDirty();
@@ -599,8 +755,7 @@ function setupAnimation(renderer) {
   const tint = new Color(), rgb = { r: 0, g: 0, b: 0 };
   const background = new Color(), inkBackground = new Color(), chalk = new Color(), bgNow = new Color();
   function updatePalette() {
-    const theme = document.documentElement.dataset.theme;
-    const useLight = theme === "light" || (!theme && light.matches);
+    const useLight = document.documentElement.dataset.theme === "light";
     background.setHex(useLight ? 0xf7edf4 : 0x241526);
     inkBackground.setHex(useLight ? 0xeee4eb : 0x000000);
     chalk.setHex(useLight ? 0x312333 : 0xffffff);
@@ -646,7 +801,7 @@ function setupAnimation(renderer) {
 
     fpsN++; fpsT += raw;
     if (fpsT > 0.5) {
-      hud.textContent = `${N.toLocaleString("en")} dots · ${current.label} · ${Math.round(fpsN / fpsT)} fps · purpose: none`;
+      hud.textContent = `${(current === F.score ? clockStart + clockCount : N).toLocaleString("en")} dots · ${current.label} · ${Math.round(fpsN / fpsT)} fps · purpose: none`;
       fpsN = 0; fpsT = 0;
     }
     raf = requestAnimationFrame(frame);
@@ -660,16 +815,31 @@ function setupAnimation(renderer) {
     });
     if (!still) hud.style.opacity = String(1 - clearings[0].mix);
 
+    const score = current === F.score, orb = current === F.noise;
+    const repel = pointerActive && !score && !orb;
+    if (!still) {
+      formationAge += dt;
+      if (score) scoreFrame(dt);
+      if (orb || yaw || pitch) orbFrame(dt);
+      scoreMix += (Number(score) - scoreMix) * Math.min(1, dt * 4);
+      if (Math.abs(Number(score) - scoreMix) < 0.001) scoreMix = Number(score);
+      material.uniforms.uScore.value = scoreMix;
+      if (tracks) {
+        tracks.visible = scoreMix > 0.005;
+        tracks.material.uniforms.strength.value = scoreMix;
+      }
+    }
+
     // Camera eases toward the formation's preferred spot, with a little pointer parallax.
     // Back the camera off until the formation's width (w) fits, so narrow screens don't clip it.
-    // Formations without w (grid, curtain, noise) are meant to overflow; they just step back a little on portrait screens.
+    // Formations without w (grid, curtain) are meant to overflow; they just step back a little on portrait screens.
     // On wide screens the shape also slides toward the side without text, by a share (k) of the visible half-width,
     // and the fit leaves room for that slide so the shape stays on screen.
     const camLen = Math.hypot(...current.cam);
-    const k = camera.aspect > 1.25 ? Math.abs(side) * (current.sideShift ?? 0.3) : 0;
+    const k = camera.aspect > 1.25 && !((score || orb) && viewingSpace) ? Math.abs(side) * (current.sideShift ?? 0.3) : 0;
     const spread = Math.tan((camera.fov * Math.PI) / 360) * camera.aspect; // visible half-width per unit of distance
-    const back = current.w
-      ? Math.max(1, (current.w * 0.55) / (1 - k) / spread / camLen)
+    const back = score ? scoreBack() : current.w
+      ? Math.max(orb ? 1.45 : 1, (current.w * 0.55) / (1 - k) / spread / camLen)
       : camera.aspect < 1 ? 1.6 : 1;
     const shift = Math.sign(side) * k * spread * camLen * back;
     // Thin the fog by the same amount, or a backed-off camera sees mostly fog.
@@ -680,7 +850,7 @@ function setupAnimation(renderer) {
     renderer.setClearColor(bgNow);
     bgNow.getRGB(rgb, SRGBColorSpace);
     material.uniforms.uBg.value.set(rgb.r, rgb.g, rgb.b);
-    tv.set(current.cam[0] * back + (pointerActive ? pointer.x * 1.2 : 0), current.cam[1] + (pointerActive ? pointer.y * 0.8 : 0), current.cam[2] * back);
+    tv.set(current.cam[0] * back + (repel ? pointer.x * 1.2 : 0), current.cam[1] + (repel ? pointer.y * 0.8 : 0), current.cam[2] * back);
     camPos.lerp(tv, still ? 1 : 0.03);
     tv.set(...current.look);
     camLook.lerp(tv, still ? 1 : 0.04);
@@ -692,17 +862,21 @@ function setupAnimation(renderer) {
 
     // The pointer is a ray from the camera. Dots close to that ray, at any depth, get pushed off it sideways.
     let ox = 0, oy = 0, oz = 0, rx = 0, ry = 0, rz = 0;
-    if (pointerActive) {
+    if (repel) {
       ray.setFromCamera(pointer, camera);
       const o = ray.ray.origin, dir = ray.ray.direction;
       ox = o.x - mesh.position.x; oy = o.y; oz = o.z; // dots live in the mesh's space
       rx = dir.x; ry = dir.y; rz = dir.z;
     }
 
-    for (let i = 0; i < N; i++) {
+    const lock = score || orb ? Math.max(0, (formationAge - 0.75) * 2) : 0;
+    const count = score && lock >= 1 ? scoreCount : N;
+    if (count < N && geo.drawRange.count !== count) scl.fill(0, count);
+    geo.setDrawRange(0, count);
+    for (let i = 0; i < count; i++) {
       out.rx = out.ry = out.rz = 0; out.s = 1; out.tint = null; out.tintAmt = 0;
       current.at(i, t, out);
-      if (pointerActive) {
+      if (repel) {
         const vx = out.x - ox, vy = out.y - oy, vz = out.z - oz, along = vx * rx + vy * ry + vz * rz;
         const dx = vx - rx * along, dy = vy - ry * along, dz = vz - rz * along, d = Math.hypot(dx, dy, dz);
         if (d < 2.4 && d > 0.001) {
@@ -711,7 +885,8 @@ function setupAnimation(renderer) {
           out.ry += (2.4 - d);
         }
       }
-      const a = still ? 1 : Math.min(1, speed[i] * dt * 60), j = i * 3;
+      // Ease into the formation, then lock to exact wall time or rigid object coordinates.
+      const a = still ? 1 : Math.min(1, Math.max(lock, speed[i] * dt * 60)), j = i * 3;
       pos[j] += (out.x - pos[j]) * a; pos[j + 1] += (out.y - pos[j + 1]) * a; pos[j + 2] += (out.z - pos[j + 2]) * a;
       rot[j] += (out.rx - rot[j]) * a; rot[j + 1] += (out.ry - rot[j + 1]) * a; rot[j + 2] += (out.rz - rot[j + 2]) * a;
       scl[i] += (out.s - scl[i]) * a;
@@ -751,13 +926,15 @@ function setupAnimation(renderer) {
         cancelAnimationFrame(raf);
         removeEventListener("scroll", markSectionDirty);
         removeEventListener("pointermove", movePointer);
+        removeEventListener("pointerup", releaseTouch);
+        removeEventListener("pointercancel", clearPointer);
+        removeEventListener("blur", clearPointer);
         document.removeEventListener("pointerleave", clearPointer);
         clearPointer();
         hud.textContent = "";
       }
       if (next === "hidden") {
         removeEventListener("resize", resize);
-        light.removeEventListener("change", changePalette);
         document.removeEventListener("site-theme-change", changePalette);
         return;
       }
@@ -765,15 +942,18 @@ function setupAnimation(renderer) {
         updatePalette();
         resize();
         addEventListener("resize", resize);
-        light.addEventListener("change", changePalette);
         document.addEventListener("site-theme-change", changePalette);
       } else if (!hasFrame) {
         redrawStill();
       }
       if (next !== "playing") return;
+      if (previous === "still") fitObjects(innerWidth, innerHeight);
       markSectionDirty();
       addEventListener("scroll", markSectionDirty, { passive: true });
       addEventListener("pointermove", movePointer, { passive: true });
+      addEventListener("pointerup", releaseTouch);
+      addEventListener("pointercancel", clearPointer);
+      addEventListener("blur", clearPointer);
       document.addEventListener("pointerleave", clearPointer);
       last = performance.now();
       fpsN = 0; fpsT = 0;

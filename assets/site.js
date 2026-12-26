@@ -3,15 +3,13 @@ const USER = "R2Pitou";
 const themeSelect = document.querySelector("#site-theme");
 if (themeSelect) {
   const root = document.documentElement;
-  themeSelect.value = root.dataset.theme || "system";
+  themeSelect.value = root.dataset.theme || "dark";
   themeSelect.parentElement.hidden = false;
   themeSelect.addEventListener("change", () => {
     const theme = themeSelect.value;
-    if (theme === "system") delete root.dataset.theme;
-    else root.dataset.theme = theme;
+    root.dataset.theme = theme;
     try {
-      if (theme === "system") localStorage.removeItem("working-draft.theme");
-      else localStorage.setItem("working-draft.theme", theme);
+      localStorage.setItem("working-draft.theme", theme);
     } catch {}
     document.dispatchEvent(new Event("site-theme-change"));
   });
