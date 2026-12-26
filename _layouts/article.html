@@ -73,3 +73,9 @@ layout: default
     </footer>
   </div>
 </article>
+
+{% if site.adsense_in_article_slot and site.adsense_auto_ads_disabled == true %}
+  <script defer src="{{ '/assets/article-ad.js' | relative_url }}"
+    data-ad-client="ca-pub-3930849842619984"
+    data-ad-slot="{{ site.adsense_in_article_slot | escape }}"></script>
+{% endif %}
