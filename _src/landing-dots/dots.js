@@ -414,7 +414,8 @@ function setupAnimation(renderer) {
   const radii = Array.from({ length: rings }, (_, i) => diameter * (0.05 + 0.46 * i / rings));
   const ringColours = PALETTE.map(hex => new Color(hex));
   const phases = new Float32Array(rings), impacts = new Float32Array(rings);
-  let tracks, scoreMix = 0;
+  const flares = new Float32Array(rings);
+  let tracks, glow, scoreMix = 0;
   const dial = { x: 0, y: 0, scale: 1 };
   const time = { x: 0, y: 0, scale: 1 };
 
@@ -473,6 +474,53 @@ function setupAnimation(renderer) {
     });
     tracks = new LineSegments(geometry, mat);
     mesh.add(tracks);
+
+    // Moria's world clock draws two translucent discs and a white centre.
+    // Reuse the moving dots' buffers so the glow follows them through transitions.
+    const halos = new BufferGeometry();
+    halos.setAttribute("position", posAttr);
+    halos.setAttribute("color", colAttr);
+    halos.setAttribute("size", sizeAttr);
+    halos.setDrawRange(0, rings);
+    glow = new Points(halos, new ShaderMaterial({
+      transparent: true, depthWrite: false,
+      uniforms: {
+        uPx: material.uniforms.uPx, uScore: material.uniforms.uScore,
+        flare: { value: flares }, ...avoidU,
+      },
+      vertexShader: `
+        attribute float size;
+        attribute vec3 color;
+        uniform float uPx, flare[${rings}];
+        varying float vFlare;
+        varying vec3 vColor;${AVOID}
+        void main() {
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          gl_Position = avoid(projectionMatrix * mv);
+          gl_PointSize = 2.6 * size * uPx / -mv.z;
+          vColor = color;
+          vFlare = flare[gl_VertexID];
+        }`,
+      fragmentShader: `
+        uniform float uScore;
+        varying float vFlare;
+        varying vec3 vColor;
+        void main() {
+          float r = length(gl_PointCoord - 0.5) * 5.2;
+          if (r > 2.6) discard;
+          if (r <= 1.0) {
+            if (r > 0.55) discard;
+            gl_FragColor = vec4(1.0, 1.0, 1.0, 0.85 * vFlare * uScore);
+          } else {
+            float alpha = 0.08 + 0.17 * vFlare;
+            if (r <= 1.6) alpha += (1.0 - alpha) * (0.16 + 0.24 * vFlare);
+            gl_FragColor = vec4(vColor, alpha * uScore);
+          }
+        }`,
+    }));
+    glow.frustumCulled = false;
+    glow.renderOrder = 1;
+    mesh.add(glow);
     frameScore();
   }
 
@@ -514,7 +562,9 @@ function setupAnimation(renderer) {
     for (let i = 0; i < rings; i++) {
       const turns = 110 - i, phase = seconds * turns / 3600 % 1;
       phases[i] = tau * phase;
-      impacts[i] = Math.max(0, 1 - phase * 3600 / turns) ** 2;
+      const secondsSinceStrike = phase * 3600 / turns;
+      impacts[i] = Math.max(0, 1 - secondsSinceStrike) ** 2;
+      flares[i] = Math.max(0, 1 - secondsSinceStrike / 0.7) ** 2;
     }
 
     const text = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
@@ -634,7 +684,7 @@ function setupAnimation(renderer) {
           o.x = dial.x + dial.scale * radii[ring] * Math.sin(angle);
           o.y = dial.y + dial.scale * radii[ring] * Math.cos(angle);
           o.z = moving ? 0.002 : 0.001;
-          o.s = dial.scale * (moving ? 0.39 : 0.17 + 0.30 * impacts[ring]);
+          o.s = dial.scale * (moving ? 0.39 * (1 + 0.9 * flares[ring]) : 0.17 + 0.30 * impacts[ring]);
           o.tint = ringColours[ring % 4];
           o.tintAmt = 1;
           return;
@@ -825,7 +875,7 @@ function setupAnimation(renderer) {
       if (Math.abs(Number(score) - scoreMix) < 0.001) scoreMix = Number(score);
       material.uniforms.uScore.value = scoreMix;
       if (tracks) {
-        tracks.visible = scoreMix > 0.005;
+        glow.visible = tracks.visible = scoreMix > 0.005;
         tracks.material.uniforms.strength.value = scoreMix;
       }
     }
