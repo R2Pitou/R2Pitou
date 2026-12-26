@@ -150,6 +150,7 @@ function setupAnimation(renderer) {
       uFog: { value: 0.022 },
       uScore: { value: 0 },
       uOrb: { value: 0 },
+      uOrbFrame: { value: new Vector3(0, 0, 1) },
       uBg: { value: new Vector3(0x24 / 255, 0x15 / 255, 0x26 / 255) }, // the page background, in sRGB
       ...avoidU,
     },
@@ -157,6 +158,7 @@ function setupAnimation(renderer) {
       attribute float size;
       attribute vec3 color;
       uniform float uPx, uScore, uOrb;
+      uniform vec3 uOrbFrame;
       varying float vRelief;
       varying float vScore, vOpacity;
       varying vec3 vColor;
@@ -179,7 +181,9 @@ function setupAnimation(renderer) {
         #endif
         // WebGL clamps zero-sized points to one pixel.
         if (size <= 0.0) { gl_Position = vec4(2., 2., 2., 1.); return; }
-        gl_Position = avoid(projectionMatrix * mv);
+        vec4 clip = projectionMatrix * mv;
+        clip.xy = clip.xy * uOrbFrame.z + uOrbFrame.xy * clip.w;
+        gl_Position = avoid(clip);
       }`,
     fragmentShader: `
       uniform float uFog, uOrb;
@@ -784,7 +788,7 @@ function setupAnimation(renderer) {
       },
     },
     noise: {
-      label: "patch notes", sideShift: 0.12, cam: [0, 0, 26], look: [0, 0, 0],
+      label: "patch notes", sideShift: 0, cam: [0, 0, 26], look: [0, 0, 0],
       at(i, t, o) {
         const p = scatter[i];
         o.x = p[0]; o.y = p[1]; o.z = p[2];
@@ -940,6 +944,11 @@ function setupAnimation(renderer) {
     const camLen = Math.hypot(...current.cam);
     // Expose one curved edge between the stacked cards on portrait screens.
     const portraitOrb = orb && camera.aspect < 1;
+    // Frame the projected sphere without skewing it or enlarging individual dots.
+    // Desktop centre (74.5%, 53.5%), left edge near 27% of the viewport.
+    const frameMix = viewingSpace ? 0 : orbMix;
+    const zoom = Math.min(2, 0.715 * camera.aspect);
+    material.uniforms.uOrbFrame.value.set(0.49 * frameMix, -0.07 * frameMix, 1 + (zoom - 1) * frameMix);
     const k = portraitOrb ? 0.36 : camera.aspect > 1.25 && !((score || orb) && viewingSpace)
       ? Math.abs(side) * (current.sideShift ?? 0.3) : 0;
     const spread = Math.tan((camera.fov * Math.PI) / 360) * camera.aspect; // visible half-width per unit of distance
