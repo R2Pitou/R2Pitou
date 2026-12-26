@@ -1,6 +1,6 @@
 // Landing page dots: a few thousand dots that rearrange themselves as you scroll.
 // Source for /assets/landing-dots.js. Rebuild after editing (see _src/landing-dots/README.md).
-import { VT_NODES, VT_LINKS } from "./vt-graph.js";
+import { VT_NODES, VT_LINKS, VT_LABELS } from "./vt-graph.js";
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Points, BufferGeometry, BufferAttribute, ShaderMaterial,
   Color, Vector3, Vector4, Vector2, Raycaster, DynamicDrawUsage, SRGBColorSpace, LineSegments,
@@ -262,11 +262,12 @@ function setupAnimation(renderer) {
   // The Salary Day Trojan campaign, drawn from B's VirusTotal graph (vt-graph.js, VirusTotal's own layout):
   // the collection, its five samples, and what each one dropped, bundled and phoned home to.
   // Each entry is [x, y, z, sample it belongs to (-1 none), hops from that sample, kind].
-  const vt = [];
+  const vt = [], nodeDots = [];
   {
     const f = N / 2304, per = [24, 16, 6, 5].map((n) => Math.max(2, Math.round(n * f))), rad = [0.26, 0.2, 0.11, 0.09];
     const disc = (k, r) => { const a = k * 2.399963, d = Math.sqrt(k / 8) * r; return [Math.cos(a) * d, Math.sin(a) * d]; };
     VT_NODES.forEach(([x, y, kind, owner, hops]) => {
+      nodeDots.push(vt.length);
       for (let k = 0; k < per[kind]; k++) { const [dx, dy] = disc(k, rad[kind]); vt.push([x + dx, y + dy, (Math.random() - 0.5) * 0.3, owner, hops, kind]); }
     });
     const lens = VT_LINKS.map(([a, b]) => Math.hypot(VT_NODES[a][0] - VT_NODES[b][0], VT_NODES[a][1] - VT_NODES[b][1]));
@@ -641,6 +642,131 @@ function setupAnimation(renderer) {
   const PINK = new Color(0xff6989), PALE = new Color(0xf0a3bc), TEAL = new Color(0x006767), MINT = new Color(0xbfd8bf), GREY = new Color(0x6f6f6f);
   const tmpC = new Color();
 
+  // Pick the actual rendered nodes, including while the graph is turning.
+  const projected = new Vector3();
+  const relations = new Map();
+  for (const [a, b] of VT_LINKS) {
+    if (VT_NODES[a][2] === 2 && VT_NODES[b][2] === 3) relations.set(b, a);
+  }
+  const labels = Object.entries(VT_LABELS).map(([id, text]) => {
+    const el = document.createElement("span");
+    el.className = "graph-pointer";
+    el.setAttribute("aria-hidden", "true");
+    el.textContent = text;
+    el.hidden = true;
+    canvas.after(el);
+    return { id: Number(id), el };
+  });
+  let branch = -1, screenClear = false;
+  const occupied = [];
+  function nodePosition(id) {
+    projected.fromArray(pos, nodeDots[id] * 3).add(mesh.position).project(camera);
+    projected.x = (1 + projected.x) * innerWidth / 2;
+    projected.y = (1 - projected.y) * innerHeight / 2;
+    return projected;
+  }
+  function inspectGraph(active) {
+    let selected = -1, nearest = 44;
+    if (!active && !occupied.length && branch < 0) return;
+    if (active) {
+      const x = (1 + pointer.x) * innerWidth / 2, y = (1 - pointer.y) * innerHeight / 2;
+      for (let i = 0; i < nodeDots.length; i++) {
+        const pt = nodePosition(i), d = Math.hypot(pt.x - x, pt.y - y);
+        if (d < nearest) { nearest = d; selected = relations.get(i) ?? i; }
+      }
+    }
+    branch = selected < 0 ? -1 : VT_NODES[selected][3];
+    // Give the pointed relationship first choice of space, then its siblings.
+    occupied.length = 0;
+    function place(label) {
+      const pt = nodePosition(label.id);
+      const left = pt.x > innerWidth * (viewingSpace ? 0.5 : 0.34);
+      const x = pt.x + (left ? -86 : 86);
+      if (occupied.some(other => Math.abs(x - other.x) < 158 && Math.abs(pt.y - other.y) < 32)) return;
+      label.x = x; label.y = pt.y;
+      occupied.push(label);
+      const el = label.el;
+      el.hidden = false;
+      el.style.left = pt.x + "px";
+      el.style.top = pt.y + "px";
+      el.classList.toggle("from-right", left);
+      el.classList.toggle("selected", label.id === selected);
+    }
+    const pointed = labels.find(label => label.id === selected);
+    if (pointed) place(pointed);
+    for (const label of labels) {
+      if (label === pointed) continue;
+      if (branch >= 0 && VT_NODES[label.id][3] === branch && (!viewingSpace || !occupied.length)) place(label);
+      if (!occupied.includes(label) && !label.el.hidden) label.el.hidden = true;
+    }
+  }
+
+  const video = stage.querySelector(".landing-video");
+  const play = document.createElement("button");
+  play.className = "screen-play";
+  play.type = "button";
+  play.hidden = true;
+  play.textContent = document.querySelector("#ch-made").textContent.split(".")[0];
+  play.setAttribute("aria-label", video.getAttribute("aria-label"));
+  video.closest(".landing-panel").before(play);
+  play.addEventListener("click", () => {
+    if (!video.isConnected) return;
+    const parent = video.parentElement;
+    video.click();
+    play.hidden = true;
+    const frame = parent.querySelector("iframe");
+    frame.focus({ preventScroll: true });
+    frame.scrollIntoView({ block: "nearest" });
+  });
+
+  const hand = { x: 0, y: 0, weight: 0, opening: 0 };
+  let preview = 0, playhead = 0;
+  function stageInteraction(dt) {
+    const curtain = current === F.curtain, screen = current === F.screen;
+    const active = pointerActive && !overCard;
+    if (current === F.vt) inspectGraph(active && formationAge > 0.55);
+    if (!curtain && !screen) return;
+    // Intersect the pointer with the fabric or the rotating screen plane.
+    const angle = screen ? Math.sin(t * 0.3) * 0.25 : 0;
+    let x = 0, y = 0;
+    if (active) {
+      ray.setFromCamera(pointer, camera);
+      const { origin, direction } = ray.ray;
+      const dx = origin.x - mesh.position.x, slope = Math.tan(angle);
+      const distance = -(origin.z + dx * slope) / (direction.z + direction.x * slope);
+      x = (dx + direction.x * distance) / Math.cos(angle);
+      y = origin.y + direction.y * distance;
+    }
+    if (curtain) {
+      const follow = 1 - Math.exp(-dt * 12);
+      if (active) {
+        hand.x += (x - hand.x) * follow;
+        hand.y += (y - hand.y) * follow;
+      }
+      hand.weight += (Number(active) - hand.weight) * follow;
+      const nearSeam = active ? Math.max(0, 1 - (x / 3.2) ** 2) : 0;
+      hand.opening += (nearSeam - hand.opening) * (1 - Math.exp(-dt * 5));
+    } else {
+      const width = SW * S * 0.92;
+      const inside = active && Math.abs(x) < width / 2 && Math.abs(y) < SH * S * 0.46;
+      const visible = screenClear && video.isConnected && formationAge > 0.65 &&
+        (inside || document.activeElement === play || (viewingSpace && !pointerActive));
+      preview += (Number(visible) - preview) * (1 - Math.exp(-dt * 9));
+      if (inside) playhead = x / width + 0.5;
+      if (play.hidden === visible) play.hidden = !visible;
+      if (visible) {
+        projected.copy(mesh.position).project(camera);
+        play.style.left = (1 + projected.x) * innerWidth / 2 + "px";
+      }
+    }
+  }
+
+  function resetInteraction() {
+    inspectGraph(false);
+    play.hidden = true;
+    preview = hand.weight = hand.opening = 0;
+  }
+
   const F = {
     grid: {
       label: "grid", cam: [0, 9, 17], look: [0, -1, 0],
@@ -703,6 +829,11 @@ function setupAnimation(renderer) {
         // branch lights up from the sample outward; the earlier ones stay pale pink, because they never really leave.
         // Then the page pretends it's all over and starts again.
         const u = (t / 24) % 1, s = p[3];
+        if (branch >= 0 && s === branch) {
+          o.tint = p[5] === 4 ? PINK : PALE;
+          o.tintAmt = 1; o.s *= 1.5;
+          return;
+        }
         const fired = s >= 0 && u < 0.9 ? Math.floor(u / 0.17) : -1;   // the most recent sample to go off
         if (s < 0 || s > fired) { o.tint = TEAL; o.tintAmt = p[5] === 0 ? 0.2 : 0.85; return; }
         if (s < fired) { o.tint = PALE; o.tintAmt = 0.8; return; }
@@ -764,13 +895,23 @@ function setupAnimation(renderer) {
       at(i, t, o) {
         const gx = (i % C) / (C - 1) - 0.5, gy = Math.floor(i / C) / (C - 1) - 0.5;
         o.x = gx * 26; o.y = gy * 15;
-        const fold = Math.sin(gx * 34) * 0.7, sway = Math.sin(t * 0.9 + gx * 4) * (0.5 - gy) * 0.8;
-        // The curtain opens and closes, slowly. Like a real one, with a stagehand.
-        const open = (Math.sin(t * 0.45) * 0.5 + 0.5) * 0.4 * (0.5 - gy);
-        o.x += Math.sign(gx) * open * 18 * Math.abs(gx) * 2;
-        o.z = fold + sway;
-        o.tint = CURTAIN; o.tintAmt = 0.6;
-        o.ry = Math.cos(gx * 34) * 0.4;
+        // Tension travels along each pleat. The rail stays pinned while the
+        // two inner edges gather sideways around the hand at the seam.
+        const drop = 0.5 - gy, edge = 1 - Math.abs(gx) * 2;
+        const dx = o.x - hand.x, dy = o.y - hand.y;
+        const tension = Math.min(1, drop * 5);
+        const reach = hand.weight * tension * Math.exp(-dx * dx / 9 - dy * dy / 36);
+        const wave = Math.sin(1.6 * dx + 0.7 * dy - t * 4);
+        const pleat = gx * 34 + 0.8 * reach * wave;
+        const fold = Math.sin(pleat);
+        // Above the hand the fabric draws taut toward the rail. Below it
+        // the cloth hangs free, leaving an open hem rather than a round hole.
+        const pull = Math.min(1, drop / Math.max(0.15, 0.5 - hand.y / 15));
+        const gather = hand.opening * edge ** 2 * tension * pull * (2.5 + 0.9 * Math.exp(-dy * dy / 10));
+        o.x += Math.sign(gx) * gather + reach * (0.5 * wave + 0.18 * dx);
+        o.z = fold * 0.7 + Math.sin(t * 0.9 + gx * 4) * drop * 0.8 + reach * (1.5 + 0.4 * wave);
+        o.tint = CURTAIN; o.tintAmt = 0.62 - fold * 0.13 - reach * 0.16;
+        o.s = 1 + 0.10 * fold + 0.12 * reach;
       },
     },
     screen: {
@@ -785,6 +926,13 @@ function setupAnimation(renderer) {
         tmpC.setHex(PALETTE[Math.floor(((p + 3) / 6) * PALETTE.length) % PALETTE.length]);
         o.tint = tmpC; o.tintAmt = 1;
         o.z += p * 0.12;
+        if (preview > 0.01) {
+          if (y === SH - 3 && x >= 2 && x < SW - 2) {
+            const progress = 2 + playhead * (SW - 5);
+            tmpC.lerp(x <= progress ? PINK : (background.r > 0.5 ? TEAL : MINT), preview);
+            o.s = 1 + preview * (x === Math.round(progress) ? 1.15 : 0.15);
+          } else o.s *= 1 - 0.42 * preview;
+        }
       },
     },
     noise: {
@@ -806,10 +954,11 @@ function setupAnimation(renderer) {
   const sections = document.querySelectorAll("[data-shape]");
   // Full-width panels cover the fixed canvas. Give just these objects a viewing
   // space before their panel on narrow screens, counted as part of the chapter.
-  const objects = stage.querySelectorAll('[data-shape="score"], [data-shape="noise"]');
+  const objects = new Set(stage.querySelectorAll('[data-shape="score"], [data-shape="noise"], [data-shape="curtain"], [data-shape="screen"], [data-shape="vt"]'));
   let viewingSpace = 0;
   function fitObjects(w, h) {
     viewingSpace = w < 1160 || w / h <= 1.25 ? Math.min(w * 1.12, h) : 0;
+    F.vt.w = viewingSpace ? 19 : 28;
     for (const el of objects) el.style.marginTop = viewingSpace ? viewingSpace + "px" : "";
   }
   // Check the section nearest the middle of the screen after scrolling or resuming.
@@ -821,24 +970,30 @@ function setupAnimation(renderer) {
     let best = null, bestD = Infinity;
     sections.forEach((el) => {
       const r = el.getBoundingClientRect();
-      const top = r.top - (el === objects[0] || el === objects[1] ? viewingSpace : 0);
+      const top = r.top - (objects.has(el) ? viewingSpace : 0);
       const d = top > mid ? top - mid : r.bottom < mid ? mid - r.bottom : 0;
       if (d < bestD) { bestD = d; best = el; }
     });
     if (!best || !F[best.dataset.shape]) return;
     const next = F[best.dataset.shape];
+    if (next === F.screen) {
+      const rect = best.getBoundingClientRect();
+      screenClear = viewingSpace ? rect.top > mid + 42 && rect.top < mid + viewingSpace - 42
+        : rect.left > innerWidth * 0.35 + 115;
+    }
     // Keep the shape on whichever side the text isn't.
     const cl = best.classList;
     const nextSide = cl.contains("landing-right") ? -1 : cl.contains("landing-centre") ? 0 : cl.contains("landing-hero") ? 0.6 : 1;
-    if (next !== current) formationAge = 0;
+    if (next !== current) { resetInteraction(); formationAge = 0; }
     current = next; side = nextSide;
   };
 
   // ---- Pointer: dots near it get out of the way.
   const pointer = new Vector2(9, 9), ray = new Raycaster();
-  let pointerActive = false;
+  let pointerActive = false, overCard = false;
   const movePointer = (e) => {
-    if (e.pointerType === "touch" && current !== F.noise) return;
+    if (e.pointerType === "touch" && current !== F.noise && current !== F.curtain && current !== F.vt) return;
+    overCard = e.target !== play && !!e.target.closest?.(".landing-panel");
     pointer.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
     pointerActive = true;
   };
@@ -922,7 +1077,7 @@ function setupAnimation(renderer) {
     if (!still) hud.style.opacity = String(1 - clearings[0].mix);
 
     const score = current === F.score, orb = current === F.noise;
-    const repel = pointerActive && !score && !orb;
+    const repel = pointerActive && !score && !orb && current !== F.vt && current !== F.screen && current !== F.curtain;
     if (!still) {
       formationAge += dt;
       if (score) scoreFrame(dt);
@@ -973,6 +1128,8 @@ function setupAnimation(renderer) {
     camera.updateMatrixWorld(); // the pointer ray below needs the new orientation, not last frame's
 
     mesh.position.x += (shift - mesh.position.x) * (still ? 1 : 0.04);
+
+    if (!still) stageInteraction(dt);
 
     // The pointer is a ray from the camera. Dots close to that ray, at any depth, get pushed off it sideways.
     let ox = 0, oy = 0, oz = 0, rx = 0, ry = 0, rz = 0;
@@ -1039,12 +1196,14 @@ function setupAnimation(renderer) {
       if (previous === "playing") {
         cancelAnimationFrame(raf);
         removeEventListener("scroll", markSectionDirty);
+        removeEventListener("pointerdown", movePointer);
         removeEventListener("pointermove", movePointer);
         removeEventListener("pointerup", releaseTouch);
         removeEventListener("pointercancel", clearPointer);
         removeEventListener("blur", clearPointer);
         document.removeEventListener("pointerleave", clearPointer);
         clearPointer();
+        resetInteraction();
         hud.textContent = "";
       }
       if (next === "hidden") {
@@ -1064,6 +1223,7 @@ function setupAnimation(renderer) {
       if (previous === "still") fitObjects(innerWidth, innerHeight);
       markSectionDirty();
       addEventListener("scroll", markSectionDirty, { passive: true });
+      addEventListener("pointerdown", movePointer, { passive: true });
       addEventListener("pointermove", movePointer, { passive: true });
       addEventListener("pointerup", releaseTouch);
       addEventListener("pointercancel", clearPointer);

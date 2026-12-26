@@ -1597,6 +1597,58 @@ body:has(.landing) { isolation: isolate; }
   background: var(--landing-pink);
 }
 
+.graph-pointer, .screen-play {
+  position: fixed;
+  background: var(--site-bg);
+  color: var(--site-text);
+  font: 600 0.875rem/1.35 "Kantumruy Pro", sans-serif;
+}
+
+.graph-pointer {
+  z-index: -1;
+  pointer-events: none;
+  transform: translate(12px, -50%);
+  padding: 3px 7px;
+  border-left: 2px solid var(--site-pink);
+  white-space: nowrap;
+}
+
+.graph-pointer.from-right {
+  transform: translate(calc(-100% - 12px), -50%);
+  border-left: 0;
+  border-right: 2px solid var(--site-pink);
+}
+
+.graph-pointer.selected {
+  color: var(--site-bg);
+  background: var(--site-pink);
+}
+
+.screen-play {
+  min-height: 44px;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 0.7rem 1rem;
+  border: 1px solid var(--site-pink);
+  border-radius: 0.6rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.screen-play::before {
+  content: "";
+  display: inline-block;
+  margin-right: 0.65rem;
+  border: 0.45rem solid transparent;
+  border-left: 0.75rem solid var(--site-pink);
+  vertical-align: middle;
+}
+
+.screen-play:hover, .screen-play:focus-visible {
+  outline: 3px solid var(--site-focus);
+  outline-offset: 4px;
+}
+
 .landing-video {
   position: relative;
   display: block;
