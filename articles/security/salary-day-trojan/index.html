@@ -536,10 +536,10 @@ and coordinating response actions until approximately 1:00 AM.
 
   <section>
     <h2>Recovery &amp; Containment Guidance</h2>
-    <p>To halt the propagation cycle and secure compromised accounts, <a href="https://telegra.ph/%E1%9E%9C%E1%9E%92%E1%9E%93%E1%9E%80%E1%9E%9A%E1%9E%80%E1%9E%9A%E1%9E%96%E1%9E%9A%E1%9E%98%E1%9E%9A%E1%9E%82--Security-Alert-How-to-handle-the-Salary-Trojan-Virus-11-25">I distributed a clear, sequential recovery checklist in both Khmer and English</a>:</p>
+    <p>The <a href="https://telegra.ph/%E1%9E%9C%E1%9E%92%E1%9E%93%E1%9E%80%E1%9E%9A%E1%9E%80%E1%9E%9A%E1%9E%96%E1%9E%9A%E1%9E%98%E1%9E%9A%E1%9E%82--Security-Alert-How-to-handle-the-Salary-Trojan-Virus-11-25">original bilingual alert</a> told people what to do if they had opened the file. The following checklist covers the subsequent recovery work. I advised owners of accounts I identified as compromised to terminate other sessions. I did not issue that instruction to everyone.</p>
     <ol>
       <li><strong>Terminate Active Sessions</strong>: Open Telegram, navigate to <em>Settings &gt; Devices</em>, and select <strong>Terminate all other sessions</strong> to force the attacker off the hijacked account.</li>
-      <li><strong>Enable Two-Step Verification (2FA)</strong>: Set up a secondary password in Telegram (<em>Settings &gt; Privacy and Security &gt; Two-Step Verification</em>). This ensures that even if a session is hijacked in the future, the account cannot be accessed without the master password.</li>
+      <li><strong>Enable Two-Step Verification (2FA)</strong>: Set up a secondary password in Telegram (<em>Settings &gt; Privacy and Security &gt; Two-Step Verification</em>). This adds a password requirement for new logins. It does not revoke existing sessions.</li>
       <li><strong>Delete Malicious Messages</strong>: Remove the forwarded malware file from chat logs and groups to prevent other users from clicking it.</li>
       <li><strong>Isolate Affected Workstations</strong>: Disconnect infected Windows PCs from the local network immediately to prevent lateral propagation.</li>
       <li><strong>Change Credentials</strong>: Reset passwords for all sensitive organizational systems, performing the changes from a trusted, clean device.</li>
@@ -579,11 +579,15 @@ and coordinating response actions until approximately 1:00 AM.
 
     <p>The attacker did not necessarily need to establish new footholds. They already had them.</p>
 
-    <p>During the initial incident, I identified the threat and communicated the necessary mitigation measures, including the importance of terminating existing Telegram sessions rather than merely enabling two-factor authentication.</p>
+    <p>During the initial incident, I issued an emergency advisory instructing affected users to disconnect their computers, contact IT support and change their passwords from a trusted device.</p>
 
-    <p>However, communicating remediation measures is not the same as ensuring their implementation. A number of compromised accounts remained accessible to the attacker.</p>
+    <p>At the time, I did not know that the malware was harvesting Telegram session tokens.</p>
 
-    <p>In retrospect, my original coverage placed great emphasis on identifying an actual compromise rather than issuing a blanket instruction to terminate Telegram sessions.</p>
+    <p>My subsequent recovery efforts concentrated on identifying compromised accounts and assisting their owners in terminating unauthorized sessions.</p>
+
+    <p>In retrospect, I should have issued a blanket instruction to terminate all other Telegram sessions, regardless of whether an account exhibited signs of compromise.</p>
+
+    <p>Changing a password and revoking an authenticated session are two different things.</p>
 
     <p>The sum of my interventions may have been positive, but the containment was incomplete.</p>
 
