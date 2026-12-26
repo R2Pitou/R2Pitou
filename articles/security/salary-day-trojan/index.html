@@ -174,7 +174,7 @@ categories: security
   <aside class="info-callout" role="note" aria-labelledby="incident-note" style="margin-top: 1.25em;">
     <strong id="incident-note">Five attacks, one initial compromise</strong>
     <p style="margin: 0.5em 0 0;">By July 2026, the payroll lure had turned up in Cambodia under a Khmer filename, <code>"តារាងប្រាក់ខែខែ.exe"</code> ("Monthly Salary Table.exe"). The <a href="https://www.virustotal.com/gui/file/2782a15144cc8ce9c925885e1553aec9920cf7d23ad09fe3963a253e445afc4c/community">VirusTotal community report</a> documents that second sample.</p>
-    <p style="margin: 0.5em 0 0;">I have now documented five incidents. The later attacks came through Telegram accounts compromised in the first. <a href="#five-attacks">Read the full update</a>.</p>
+    <p style="margin: 0.5em 0 0;">By the end of 2026, I had documented five incidents. The later attacks came through Telegram accounts compromised in the first. <a href="#five-attacks">Read the full update</a>.</p>
   </aside>
 
   <section class="incident-timeline-section">
@@ -397,7 +397,15 @@ categories: security
     The malicious file was distributed from a compromised Telegram account used for front-desk and parent communications. Because that account was a member of numerous campus groups, a single compromised account was able to reach a large audience in a very short period of time.
   </p>
   <p>
-    During the incident, users reported both receiving the file and observing unauthorized activity from compromised Telegram accounts. Some users also executed the malware on Windows systems. However, the investigation did not establish a direct relationship between malware execution and the compromise of additional Telegram accounts, and the original method by which the distributing account was compromised remains unknown.
+    When executed on Windows, the malware harvested active Telegram session tokens, compromising the accounts of affected users.
+  </p>
+
+  <p>
+    The speed of propagation and the indiscriminate selection of recipients led me to believe that distribution was automated. I was among the recipients myself, despite being the school's most vocal advocate for malware prevention.
+  </p>
+
+  <p>
+    One question remains unanswered. The original distributing account was used exclusively on an Android phone. I have yet to establish how that account was compromised.
   </p>
   <p>
     Because recipients received the file from a trusted and familiar source, their default suspicion was naturally lower. Users did not click the file because they were careless. They clicked it because the message appeared to originate from a legitimate school communication channel. The incident reinforced a practical security lesson: <strong>trust is often a more effective attack vector than technical sophistication.</strong>
@@ -573,11 +581,15 @@ and coordinating response actions until approximately 1:00 AM.
 
   <section aria-labelledby="five-attacks">
     <h2 id="five-attacks">Update: Five attacks, one initial compromise</h2>
-    <p>Since November 2025, I have documented five malware distribution incidents targeting the parents, teachers and staff of the same educational institution.</p>
+    <p>By the end of 2026, I had documented five malware distribution incidents targeting the parents, teachers and staff of the same educational institution.</p>
 
     <p>What makes these incidents particularly concerning is that the Telegram accounts used to distribute the subsequent payloads were among those compromised during the original attack.</p>
 
-    <p>The attacker did not necessarily need to establish new footholds. They already had them.</p>
+    <p>The attacker does not need to establish new footholds. They already have them.</p>
+
+    <p>The cunning part is that they do not burn every compromised account in a single blast. They spend one at a time, tailoring the payload to the sender.</p>
+
+    <p>Each time, the malicious file arrives from someone the recipients already know, carrying a filename that makes sense coming from that particular person.</p>
 
     <p>During the initial incident, I issued an emergency advisory instructing affected users to disconnect their computers, contact IT support and change their passwords from a trusted device.</p>
 
@@ -593,7 +605,11 @@ and coordinating response actions until approximately 1:00 AM.
 
     <p>Each subsequent incident serves as a reminder that the lifecycle of a security incident does not end with the identification of malware, the publication of an advisory or even the removal of the original payload. It ends when the access established through the compromise has been eliminated.</p>
 
-    <p>More than a year later, that outcome has yet to be achieved.</p>
+    <p>By the end of 2026, I had not received a sixth payload. That does not mean there hadn't been one.</p>
+
+    <p>I may simply have been excluded from the recipient list.</p>
+
+    <p>I no longer work for the institution. I have neither the mandate nor the visibility to determine whether the compromise has been fully contained.</p>
 
     <p>The Salary Day Trojan is therefore not simply a series of malware attacks. It is a longitudinal case study in the consequences of incomplete incident remediation.</p>
 
