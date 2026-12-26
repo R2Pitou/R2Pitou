@@ -4,7 +4,7 @@ title: "Teacher’s Story: Navigating LGBTQ+ Identity in a Cambodian Classroom"
 date: 2024-01-05 09:00:00 +0700
 categories: identity
 permalink: /identity/teachers-story-navigating-lgbtq-identity-in-a-cambodian-classroom/
-canonical_url: https://working-draft.org/identity/teachers-story-navigating-lgbtq-identity-in-a-cambodian-classroom/
+canonical_url: https://medium.com/educreation/gay-teachers-story-navigating-lgbtq-identity-in-a-cambodian-classroom-9bcdf05d5623
 featured: false
 license: cc-by
 summary: "Challenging Management Biases to Embrace Openness"
