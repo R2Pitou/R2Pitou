@@ -1625,23 +1625,13 @@ body:has(.landing) { isolation: isolate; }
 }
 
 .screen-play {
-  min-height: 44px;
-  top: 50%;
+  aspect-ratio: 1;
   transform: translate(-50%, -50%);
-  padding: 0.7rem 1rem;
-  border: 1px solid var(--site-pink);
-  border-radius: 0.6rem;
-  white-space: nowrap;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
   cursor: pointer;
-}
-
-.screen-play::before {
-  content: "";
-  display: inline-block;
-  margin-right: 0.65rem;
-  border: 0.45rem solid transparent;
-  border-left: 0.75rem solid var(--site-pink);
-  vertical-align: middle;
 }
 
 .screen-play:hover, .screen-play:focus-visible {

@@ -706,7 +706,9 @@ function setupAnimation(renderer) {
   play.className = "screen-play";
   play.type = "button";
   play.hidden = true;
-  play.textContent = document.querySelector("#ch-made").textContent.split(".")[0];
+  // The screen particles draw the icon. Keep a native target for clicks and focus.
+  const playRadius = 6;
+  const playRed = new Color(0xff0033), playWhite = new Color(0xffffff);
   play.setAttribute("aria-label", video.getAttribute("aria-label"));
   video.closest(".landing-panel").before(play);
   play.addEventListener("click", () => {
@@ -757,6 +759,12 @@ function setupAnimation(renderer) {
       if (visible) {
         projected.copy(mesh.position).project(camera);
         play.style.left = (1 + projected.x) * innerWidth / 2 + "px";
+        play.style.top = (1 - projected.y) * innerHeight / 2 + "px";
+        const centreY = projected.y;
+        projected.copy(mesh.position);
+        projected.y += playRadius * S * 0.92;
+        projected.project(camera);
+        play.style.width = Math.max(44, Math.round((projected.y - centreY) * innerHeight)) + "px";
       }
     }
   }
@@ -927,7 +935,13 @@ function setupAnimation(renderer) {
         o.tint = tmpC; o.tintAmt = 1;
         o.z += p * 0.12;
         if (preview > 0.01) {
-          if (y === SH - 3 && x >= 2 && x < SW - 2) {
+          const dx = x - (SW - 1) / 2, dy = y - (SH - 1) / 2;
+          if (dx * dx + dy * dy <= playRadius * playRadius) {
+            // Gather into a disc on the same moving plane as the video.
+            const triangle = dx >= -2 && dx + 1.6 * Math.abs(dy) <= 3.5;
+            tmpC.lerp(triangle ? playWhite : playRed, preview);
+            o.s += preview * (0.64 + 0.12 * p);
+          } else if (y === SH - 3 && x >= 2 && x < SW - 2) {
             const progress = 2 + playhead * (SW - 5);
             tmpC.lerp(x <= progress ? PINK : (background.r > 0.5 ? TEAL : MINT), preview);
             o.s = 1 + preview * (x === Math.round(progress) ? 1.15 : 0.15);
