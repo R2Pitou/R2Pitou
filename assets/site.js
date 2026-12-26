@@ -15,6 +15,16 @@ if (themeSelect) {
   });
 }
 
+const cookieSettings = document.querySelector(".cookie-settings");
+if (cookieSettings) {
+  const enableSettings = () => {
+    cookieSettings.hidden = false;
+    cookieSettings.addEventListener("click", () => { window.zaraz.consent.modal = true; });
+  };
+  if (window.zaraz?.consent?.APIReady) enableSettings();
+  else document.addEventListener("zarazConsentAPIReady", enableSettings, { once: true });
+}
+
 const fallbackRepos = [
   {
     name: "cv",

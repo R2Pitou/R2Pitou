@@ -766,6 +766,23 @@ h2 {
   font-weight: 300;
 }
 
+.cookie-settings {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: var(--site-bg);
+  color: var(--site-pink);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.cookie-settings:focus-visible {
+  outline: 3px solid var(--site-focus);
+  outline-offset: 2px;
+}
+
 .page-signoff {
   position: absolute;
   right: -20px;
