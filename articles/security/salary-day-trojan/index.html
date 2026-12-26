@@ -171,6 +171,8 @@ categories: security
 
   <p>This postmortem documents the timeline, technical findings, and—most importantly—the human side of incident response.</p>
 
+  <p><a href="#five-attacks">Update: Five attacks, one initial compromise</a></p>
+
   <div class="info-callout">
     <p style="margin: 0;"><strong>Update (July 2026):</strong> A second sample using the filename <code>"តារាងប្រាក់ខែខែ.exe"</code> ("Monthly Salary Table.exe") has now been observed in Cambodia. While the lure has been localized into Khmer, the underlying social engineering remains identical: exploiting employees' expectation of payroll-related documents. See the <a href="https://www.virustotal.com/gui/file/2782a15144cc8ce9c925885e1553aec9920cf7d23ad09fe3963a253e445afc4c/community">VirusTotal community report</a>.</p>
   </div>
@@ -568,6 +570,34 @@ and coordinating response actions until approximately 1:00 AM.
   </section>
 
   <hr>
+
+  <section aria-labelledby="five-attacks">
+    <h2 id="five-attacks">Update: Five attacks, one initial compromise</h2>
+    <p>Since November 2025, I have documented five malware distribution incidents targeting the parents, teachers and staff of the same educational institution.</p>
+
+    <p>What makes these incidents particularly concerning is that the Telegram accounts used to distribute the subsequent payloads were among those compromised during the original attack.</p>
+
+    <p>The attacker did not necessarily need to establish new footholds. They already had them.</p>
+
+    <p>During the initial incident, I identified the threat and communicated the necessary mitigation measures, including the importance of terminating existing Telegram sessions rather than merely enabling two-factor authentication.</p>
+
+    <p>However, communicating remediation measures is not the same as ensuring their implementation. A number of compromised accounts remained accessible to the attacker.</p>
+
+    <p>In retrospect, my previous coverage placed greater emphasis on the successful identification of subsequent attacks than on the failure to fully contain the original compromise.</p>
+
+    <p>The sum of my interventions may have been positive, but the containment was incomplete.</p>
+
+    <p>Each subsequent incident serves as a reminder that the lifecycle of a security incident does not end with the identification of malware, the publication of an advisory or even the removal of the original payload. It ends when the access established through the compromise has been eliminated.</p>
+
+    <p>More than a year later, that outcome has yet to be achieved.</p>
+
+    <p>The Salary Day Trojan is therefore not simply a series of malware attacks. It is a longitudinal case study in the consequences of incomplete incident remediation.</p>
+
+    <ul>
+      <li><a href="https://www.virustotal.com/graph/embed/g97dcd57da05e47ce8cff132c2d7d18b0b16c3e66adf849a1851fd35cdc34d822?theme=dark">VirusTotal graph of the five incidents</a></li>
+      <li><a href="https://www.virustotal.com/gui/collection/c492778a8377afa4e7d65b4015a176953014dbd1457d3ed0064740a39cf22160/iocs">All samples and indicators of compromise on VirusTotal</a></li>
+    </ul>
+  </section>
 
   <footer>
     <p><strong>Operational Links &amp; Artifacts:</strong></p>
