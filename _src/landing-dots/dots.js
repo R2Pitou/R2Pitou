@@ -149,13 +149,15 @@ function setupAnimation(renderer) {
       uPx: { value: 1 },                                   // pixels per world unit at distance 1
       uFog: { value: 0.022 },
       uScore: { value: 0 },
+      uOrb: { value: 0 },
       uBg: { value: new Vector3(0x24 / 255, 0x15 / 255, 0x26 / 255) }, // the page background, in sRGB
       ...avoidU,
     },
     vertexShader: `
       attribute float size;
       attribute vec3 color;
-      uniform float uPx, uScore;
+      uniform float uPx, uScore, uOrb;
+      varying float vRelief;
       varying float vScore, vOpacity;
       varying vec3 vColor;
       varying float vDepth;${AVOID}
@@ -163,16 +165,25 @@ function setupAnimation(renderer) {
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         vColor = color;
         vScore = uScore;
+        // Depth relative to the suspended object's centre, independent of zoom.
+        vec3 local = mv.xyz - modelViewMatrix[3].xyz;
+        vRelief = uOrb * smoothstep(-9.0, 12.0, dot(local, vec3(-0.42, 0.42, 0.8)));
+        vColor *= 1.0 - 0.40 * (uOrb - vRelief);
         vOpacity = gl_VertexID < ${rings} ? 1.0 : gl_VertexID < ${clockStart} ? 0.20
                  : gl_VertexID < ${scoreCount} ? 0.2 : 0.0;
         vDepth = -mv.z;
         gl_PointSize = size * uPx / vDepth;
+        #ifdef ORB_DETAIL
+          gl_PointSize *= uOrb;
+          vScore = 0.0;
+        #endif
         // WebGL clamps zero-sized points to one pixel.
         if (size <= 0.0) { gl_Position = vec4(2., 2., 2., 1.); return; }
         gl_Position = avoid(projectionMatrix * mv);
       }`,
     fragmentShader: `
-      uniform float uFog;
+      uniform float uFog, uOrb;
+      varying float vRelief;
       varying float vScore, vOpacity;
       uniform vec3 uBg;
       varying vec3 vColor;
@@ -180,7 +191,13 @@ function setupAnimation(renderer) {
       void main() {
         if (length(gl_PointCoord - 0.5) > 0.5) discard;
         float f = 1.0 - exp(-uFog * uFog * vDepth * vDepth);
-        gl_FragColor = vec4(mix(vColor, uBg, mix(f, 1.0 - vOpacity, vScore)), 1.0);
+        vec3 ink = vColor;
+        if (uOrb > 0.0) {
+          float light = 1.0 - smoothstep(0.0, 0.65, length(gl_PointCoord - vec2(0.36, 0.34)));
+          ink = mix(ink, vec3(1.0), 0.28 * light * vRelief);
+          f += (0.88 * uOrb - 0.83 * vRelief) - f * uOrb;
+        }
+        gl_FragColor = vec4(mix(ink, uBg, mix(f, 1.0 - vOpacity, vScore)), 1.0);
       }`,
   });
   const mesh = new Points(geo, material);
@@ -404,11 +421,35 @@ function setupAnimation(renderer) {
       }
     }
   }
-  const scatter = Array.from({ length: N }, () => {
-    const u = Math.random() * 2 - 1, th = Math.random() * Math.PI * 2, r = 5 + Math.cbrt(Math.random()) * 11;
-    const q = Math.sqrt(1 - u * u);
-    return [Math.cos(th) * q * r, u * r * 0.7, Math.sin(th) * q * r];
-  });
+  // Even angular spacing with a soft range of depths through the sphere.
+  const orbCount = N * (small ? 4 : 6), orbSize = 0.29;
+  function orbPoint(i) {
+    const y = 2 * ((i * 0.754877666 + 0.5) % 1) - 1;
+    const angle = i * 2.39996323;
+    const r = 12.5 * Math.pow(rnd(i + 1), 0.14);
+    const horizontal = r * Math.sqrt(1 - y * y);
+    return [horizontal * Math.cos(angle), y * r, horizontal * Math.sin(angle)];
+  }
+  const scatter = Array.from({ length: N }, (_, i) => orbPoint(i));
+  // Only the original pool morphs between chapters. Extra dots stay on the GPU.
+  let detail;
+  function buildOrb() {
+    const count = orbCount - N, geometry = new BufferGeometry();
+    const xyz = new Float32Array(count * 3), colors = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      xyz.set(orbPoint(i + N), i * 3);
+      const hex = PALETTE[i % PALETTE.length];
+      colors.set([(hex >> 16) / 255, (hex >> 8 & 255) / 255, (hex & 255) / 255], i * 3);
+    }
+    geometry.setAttribute("position", new BufferAttribute(xyz, 3));
+    geometry.setAttribute("color", new BufferAttribute(colors, 3));
+    geometry.setAttribute("size", new BufferAttribute(new Float32Array(count).fill(DOT * orbSize), 1));
+    detail = new Points(geometry, new ShaderMaterial({
+      defines: { ORB_DETAIL: 1 }, uniforms: material.uniforms,
+      vertexShader: material.vertexShader, fragmentShader: material.fragmentShader,
+    }));
+    mesh.add(detail);
+  }
   const SW = Math.round(Math.sqrt(N * 16 / 9)), SH = Math.ceil(N / SW); // 16:9 screen
   // Polyrhythm clock. Same radii, top gap and local-hour cycle as /polyrhythm/clock/.
   const radii = Array.from({ length: rings }, (_, i) => diameter * (0.05 + 0.46 * i / rings));
@@ -572,11 +613,20 @@ function setupAnimation(renderer) {
     morph = Math.min(1, morph + dt / 0.85);
   }
 
-  let yaw = 0, pitch = 0;
+  let yaw = 0, pitch = 0, idleAngle = 0, idleSpeed = 0, orbMix = 0;
   function orbFrame(dt) {
     const ease = 1 - Math.exp(-dt * 2.6);
     const limit = delta => Math.max(-dt * 0.75, Math.min(dt * 0.75, delta * ease));
-    const active = current === F.noise && pointerActive;
+    const orb = current === F.noise;
+    const active = orb && pointerActive;
+    if (!detail) buildOrb();
+    orbMix += (Number(orb) - orbMix) * Math.min(1, dt * 4);
+    if (Math.abs(Number(orb) - orbMix) < 0.005) orbMix = Number(orb);
+    material.uniforms.uOrb.value = orbMix;
+    detail.visible = orbMix > 0;
+    idleSpeed += ((orb && !active ? 0.055 : 0) - idleSpeed) * ease;
+    if (orb) idleAngle = (idleAngle + idleSpeed * dt) % tau;
+    detail.rotation.y = idleAngle;
     yaw += limit((active ? pointer.x * 0.48 : 0) - yaw);
     pitch += limit((active ? -pointer.y * 0.32 : 0) - pitch);
     if (!active && Math.abs(yaw) + Math.abs(pitch) < 0.0001) yaw = pitch = 0;
@@ -734,10 +784,12 @@ function setupAnimation(renderer) {
       },
     },
     noise: {
-      label: "patch notes", w: 35, sideShift: 0.49, cam: [0, 3, 26], look: [0, 0, 0],
+      label: "patch notes", sideShift: 0.12, cam: [0, 0, 26], look: [0, 0, 0],
       at(i, t, o) {
         const p = scatter[i];
         o.x = p[0]; o.y = p[1]; o.z = p[2];
+        spinY(o, idleAngle);
+        o.s = orbSize;
       },
     },
   };
@@ -851,7 +903,7 @@ function setupAnimation(renderer) {
 
     fpsN++; fpsT += raw;
     if (fpsT > 0.5) {
-      hud.textContent = `${(current === F.score ? clockStart + clockCount : N).toLocaleString("en")} dots · ${current.label} · ${Math.round(fpsN / fpsT)} fps · purpose: none`;
+      hud.textContent = `${(current === F.score ? clockStart + clockCount : current === F.noise ? orbCount : N).toLocaleString("en")} dots · ${current.label} · ${Math.round(fpsN / fpsT)} fps · purpose: none`;
       fpsN = 0; fpsT = 0;
     }
     raf = requestAnimationFrame(frame);
@@ -870,7 +922,7 @@ function setupAnimation(renderer) {
     if (!still) {
       formationAge += dt;
       if (score) scoreFrame(dt);
-      if (orb || yaw || pitch) orbFrame(dt);
+      if (orb || orbMix || yaw || pitch) orbFrame(dt);
       scoreMix += (Number(score) - scoreMix) * Math.min(1, dt * 4);
       if (Math.abs(Number(score) - scoreMix) < 0.001) scoreMix = Number(score);
       material.uniforms.uScore.value = scoreMix;
@@ -882,15 +934,18 @@ function setupAnimation(renderer) {
 
     // Camera eases toward the formation's preferred spot, with a little pointer parallax.
     // Back the camera off until the formation's width (w) fits, so narrow screens don't clip it.
-    // Formations without w (grid, curtain) are meant to overflow; they just step back a little on portrait screens.
+    // Formations without w (grid, curtain, noise) are meant to overflow; they just step back a little on portrait screens.
     // On wide screens the shape also slides toward the side without text, by a share (k) of the visible half-width,
     // and the fit leaves room for that slide so the shape stays on screen.
     const camLen = Math.hypot(...current.cam);
-    const k = camera.aspect > 1.25 && !((score || orb) && viewingSpace) ? Math.abs(side) * (current.sideShift ?? 0.3) : 0;
+    // Expose one curved edge between the stacked cards on portrait screens.
+    const portraitOrb = orb && camera.aspect < 1;
+    const k = portraitOrb ? 0.36 : camera.aspect > 1.25 && !((score || orb) && viewingSpace)
+      ? Math.abs(side) * (current.sideShift ?? 0.3) : 0;
     const spread = Math.tan((camera.fov * Math.PI) / 360) * camera.aspect; // visible half-width per unit of distance
     const back = score ? scoreBack() : current.w
-      ? Math.max(orb ? 1.45 : 1, (current.w * 0.55) / (1 - k) / spread / camLen)
-      : camera.aspect < 1 ? 1.6 : 1;
+      ? Math.max(1, (current.w * 0.55) / (1 - k) / spread / camLen)
+      : portraitOrb ? Math.max(1.25, 0.86 / camera.aspect) : camera.aspect < 1 ? 1.6 : 1;
     const shift = Math.sign(side) * k * spread * camLen * back;
     // Thin the fog by the same amount, or a backed-off camera sees mostly fog.
     material.uniforms.uFog.value = 0.022 / back;
