@@ -171,11 +171,11 @@ categories: security
 
   <p>This postmortem documents the timeline, technical findings, and—most importantly—the human side of incident response.</p>
 
-  <p><a href="#five-attacks">Update: Five attacks, one initial compromise</a></p>
-
-  <div class="info-callout">
-    <p style="margin: 0;"><strong>Update (July 2026):</strong> A second sample using the filename <code>"តារាងប្រាក់ខែខែ.exe"</code> ("Monthly Salary Table.exe") has now been observed in Cambodia. While the lure has been localized into Khmer, the underlying social engineering remains identical: exploiting employees' expectation of payroll-related documents. See the <a href="https://www.virustotal.com/gui/file/2782a15144cc8ce9c925885e1553aec9920cf7d23ad09fe3963a253e445afc4c/community">VirusTotal community report</a>.</p>
-  </div>
+  <aside class="info-callout" role="note" aria-labelledby="incident-note" style="margin-top: 1.25em;">
+    <strong id="incident-note">Five attacks, one initial compromise</strong>
+    <p style="margin: 0.5em 0 0;">By July 2026, the payroll lure had turned up in Cambodia under a Khmer filename, <code>"តារាងប្រាក់ខែខែ.exe"</code> ("Monthly Salary Table.exe"). The <a href="https://www.virustotal.com/gui/file/2782a15144cc8ce9c925885e1553aec9920cf7d23ad09fe3963a253e445afc4c/community">VirusTotal community report</a> documents that second sample.</p>
+    <p style="margin: 0.5em 0 0;">I have now documented five incidents. The later attacks came through Telegram accounts compromised in the first. <a href="#five-attacks">Read the full update</a>.</p>
+  </aside>
 
   <section class="incident-timeline-section">
     <h3>Incident Response Timeline</h3>
