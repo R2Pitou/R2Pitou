@@ -968,7 +968,7 @@ function setupAnimation(renderer) {
   const sections = document.querySelectorAll("[data-shape]");
   // Full-width panels cover the fixed canvas. Give just these objects a viewing
   // space before their panel on narrow screens, counted as part of the chapter.
-  const objects = new Set(stage.querySelectorAll('[data-shape="score"], [data-shape="noise"], [data-shape="curtain"], [data-shape="screen"], [data-shape="vt"]'));
+  const objects = new Set(stage.querySelectorAll('[data-shape="score"], [data-shape="noise"], [data-shape="curtain"], [data-shape="screen"], [data-shape="vt"], [data-shape="web"]'));
   let viewingSpace = 0;
   function fitObjects(w, h) {
     viewingSpace = w < 1160 || w / h <= 1.25 ? Math.min(w * 1.12, h) : 0;
