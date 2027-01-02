@@ -26,13 +26,13 @@ h1 em{font-weight:400;color:var(--wine)}.subtitle{font-style:italic;font-size:cl
 .date{display:inline-block;border-block:1px solid var(--line);padding:13px 22px}
 .intro{max-width:660px;margin:28px auto 0;font-size:18px}.intro p+p{margin-top:14px}.intro strong{font-weight:600}
 .ornament{display:flex;align-items:center;gap:14px;color:var(--gold);margin:22px auto 32px;max-width:470px}.ornament::before,.ornament::after{content:"";height:1px;flex:1;background:var(--line)}.ornament span{font-size:22px}
-.collection{padding:31px 0 36px;border-top:1px solid var(--line)}.collection h2{font-size:clamp(29px,4vw,40px);font-weight:400;line-height:1.15;margin:5px 0 23px;color:var(--green)}
-.items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));list-style:none;padding:0;margin:0;gap:12px}
-.item{padding:20px 22px;background:#fffdf7;border:1px solid var(--line);min-width:0}.item h3{font-size:21px;line-height:1.25;font-weight:400;margin:0 0 9px;color:#292e23}.item p{font-size:15px;line-height:1.5;color:var(--muted)}
-.item:only-child{grid-column:1/-1}.cash{text-align:center;background:var(--green);color:var(--paper);padding:clamp(22px,5vw,44px);margin:16px 0 32px}.cash .eyebrow{color:#e1d6be}.cash h2{font-size:clamp(27px,4vw,39px);line-height:1.15;font-weight:400;margin:9px 0 16px}.cash p{max-width:610px;margin:0 auto}.cash p+p{margin-top:12px}
+.registry-list{list-style:none;max-width:650px;margin:0 auto 38px;padding:0;border-top:1px solid var(--line)}
+.registry-list li{position:relative;padding:15px 12px 15px 38px;border-bottom:1px solid var(--line);font-size:clamp(20px,3.2vw,28px);line-height:1.35}
+.registry-list li::before{content:"❧";position:absolute;left:9px;top:15px;font-size:18px;color:var(--wine)}
+.cash{text-align:center;background:var(--green);color:var(--paper);padding:clamp(22px,5vw,44px);margin:16px 0 32px}.cash .eyebrow{color:#e1d6be}.cash h2{font-size:clamp(27px,4vw,39px);line-height:1.15;font-weight:400;margin:9px 0 16px}.cash p{max-width:610px;margin:0 auto}.cash p+p{margin-top:12px}
 footer{text-align:center;color:var(--muted);max-width:590px;margin:auto}footer p{margin:10px 0}footer .signoff{font-style:italic;color:var(--wine);font-size:19px}.fine{font-size:14px}
-@media(max-width:620px){body{background:var(--paper)}main{margin:0;border:0;box-shadow:none;padding:9px}.frame{padding:24px 19px}header{padding-top:20px}.items{grid-template-columns:1fr}.item{padding:18px}.intro{font-size:16px}.collection{padding:25px 0}.monogram{margin-bottom:24px}}
-@media print{body{background:white}main{margin:0;border:0;box-shadow:none}.frame{border:0;padding:12px}.collection,.item,.cash{break-inside:avoid}.cash{background:white;color:var(--ink);border:1px solid var(--line)}.cash .eyebrow{color:var(--muted)}}
+@media(max-width:620px){body{background:var(--paper)}main{margin:0;border:0;box-shadow:none;padding:9px}.frame{padding:24px 19px}header{padding-top:20px}.intro{font-size:16px}.monogram{margin-bottom:24px}}
+@media print{body{background:white}main{margin:0;border:0;box-shadow:none}.frame{border:0;padding:12px}.registry-list li,.cash{break-inside:avoid}.cash{background:white;color:var(--ink);border:1px solid var(--line)}.cash .eyebrow{color:var(--muted)}}
 </style>
 </head>
 <body>
@@ -40,17 +40,28 @@ footer{text-align:center;color:var(--muted);max-width:590px;margin:auto}footer p
 <header>
 <div class="monogram" aria-label="At">At</div>
 <p class="meta">The At Household</p>
-<h1>The Thirty-Eighth<br><em>Gift Registry</em></h1>
+<h1>The Thirty-Eighth<br><em>Birthday Gift Registry</em></h1>
 <p class="subtitle">A curated selection of life's most exclusive necessities.</p>
 <p class="date">5 January 2027 · Phnom Penh</p>
-<div class="intro"><p>In celebration of thirty-eight years of continued biological operation, the celebrant requests the pleasure of your consideration.</p>
-<p>In lieu of crystalware, fine china and a fondue set, please find below a selection of the household's preferred consumables.</p>
-<p><strong>Gifts are never expected.</strong> Your company is sufficient.</p></div>
+<div class="intro"><p><strong>Gifts are never expected.</strong> Your company is sufficient.</p></div>
 </header>
 <div class="ornament" aria-hidden="true"><span>❦</span></div>
-<section class="collection"><p class="eyebrow">From the pantry</p><h2>The provisions collection</h2><ul class="items"><li class="item"><h3>Mongkul Royal Jasmine Rice</h3><p>The crown jewel of the registry.</p></li><li class="item"><h3>Chicken breast</h3><p>A most desirable addition to the culinary repertoire.</p></li><li class="item"><h3>Soy sauce</h3><p>For a more distinguished rice-based existence.</p></li></ul></section><section class="collection"><p class="eyebrow">Personal care</p><h2>The toilette collection</h2><ul class="items"><li class="item"><h3>Colgate Salt &amp; Herbal toothpaste</h3><p>For the preservation of the remaining architectural features.</p></li><li class="item"><h3>Nivea Dry Impact Roll-on</h3><p>A discreet luxury for the discerning armpit.</p></li><li class="item"><h3>Klasor body soap</h3><p>For the art of being clean.</p></li><li class="item"><h3>Face wash</h3><p>For the upkeep of the façade.</p></li><li class="item"><h3>Laundry detergent</h3><p>For the preservation of the household linens.</p></li></ul></section><section class="collection"><p class="eyebrow">The canine estate</p><h2>For Torou &amp; Mada</h2><ul class="items"><li class="item"><h3>Dog kibble</h3><p>The distinguished canine dependants have not agreed to austerity measures.</p></li></ul></section><section class="collection"><p class="eyebrow">The modern household</p><h2>Intangible heirlooms</h2><ul class="items"><li class="item"><h3>Internet</h3><p>The privilege of remaining unemployed online.</p></li><li class="item"><h3>Phone credit</h3><p>Telepathy remains in beta.</p></li><li class="item"><h3>Electricity</h3><p>A subscription to light, refrigeration and functioning computers.</p></li></ul></section>
-<section class="cash"><p class="eyebrow">In lieu of a physical gift</p><h2>Monetary contributions</h2><p>Honestly: after a year of unemployment, the most appreciated gift at the moment would actually be a few dollars towards everyday essentials. Dog kibble, rice, laundry detergent and the rest of the unglamorous business of staying alive and keeping the capitalist polka playing.</p><p>Any amount is welcome. No contribution is expected.</p></section>
-<footer><p class="footer-label">A note from the estate</p><p>Only consumables. Please, no trinkets. The estate has reached its maximum decorative load.</p><p class="signoff">With the compliments of the household.</p><div class="ornament" aria-hidden="true"><span>❦</span></div></footer>
+<ul class="registry-list" aria-label="Gift registry">
+<li>Colgate Salt &amp; Herbal toothpaste</li>
+<li>Nivea Dry Impact Roll-on</li>
+<li>Mongkul Royal Jasmine Rice</li>
+<li>Chicken breast</li>
+<li>Soy sauce</li>
+<li>Dog kibble</li>
+<li>Klasor body soap</li>
+<li>Face wash</li>
+<li>Laundry detergent</li>
+<li>Internet</li>
+<li>Phone credit</li>
+<li>Electricity</li>
+</ul>
+<aside class="cash"><p>Honestly: after a year of unemployment, the most appreciated gift at the moment would actually be a few dollars towards everyday essentials. Dog kibble, rice, laundry detergent and the rest of the unglamorous business of staying alive and keeping the capitalist polka playing.</p><p>Any amount is welcome. No contribution is expected.</p></aside>
+<footer><p>Only consumables. Please, no trinkets. The estate has reached its maximum decorative load.</p><p class="signoff">With the compliments of the household.</p><div class="ornament" aria-hidden="true"><span>❦</span></div></footer>
 </div></main>
 </body>
 </html>
